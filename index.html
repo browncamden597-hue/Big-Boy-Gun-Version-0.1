@@ -1,0 +1,2499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Big Boy Gun — Stylized 3D Forest Shooter</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+        }
+    }
+    </script>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        html {
+            scroll-behavior: smooth;
+            background: #0b1c14;
+            font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            overflow-x: hidden;
+            background: radial-gradient(circle at top, #143625 0%, #0b1c14 55%, #07120d 100%);
+            color: #ffffff;
+        }
+        #game-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+        .hud-panel {
+            background: rgba(11, 25, 18, 0.74);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(134, 239, 172, 0.22);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+        }
+        .site-card {
+            background: rgba(14, 33, 23, 0.78);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(134, 239, 172, 0.18);
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+        }
+        .btn-arcade {
+            background: linear-gradient(135deg, #facc15 0%, #f97316 100%);
+            color: #14120e;
+            box-shadow: 0 6px 0 #9a3412, 0 14px 28px rgba(0, 0, 0, 0.45);
+            transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+        }
+        .btn-arcade:hover {
+            filter: brightness(1.06);
+        }
+        .btn-arcade:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #9a3412, 0 5px 12px rgba(0, 0, 0, 0.4);
+        }
+        .touch-btn {
+            touch-action: none;
+            transition: transform 0.07s ease, background-color 0.1s ease, border-color 0.1s ease;
+        }
+        .touch-btn:active, .touch-btn.is-active {
+            transform: scale(0.93);
+        }
+        #mobile-controls {
+            display: none;
+        }
+        @media (pointer: coarse) {
+            body:not(.hide-touch-controls) #mobile-controls {
+                display: flex;
+            }
+        }
+        body.force-touch-controls:not(.hide-touch-controls) #mobile-controls {
+            display: flex;
+        }
+        @keyframes pulseWave {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.06); opacity: 0.85; }
+        }
+        .wave-badge {
+            animation: pulseWave 2.4s infinite ease-in-out;
+        }
+        #game-stage:fullscreen,
+        #game-stage:-webkit-full-screen {
+            width: 100vw;
+            height: 100vh;
+            border-radius: 0;
+        }
+    </style>
+</head>
+<body class="text-white antialiased">
+
+    <!-- Sticky Top Navigation Bar -->
+    <header class="sticky top-0 z-50 border-b border-emerald-300/15 bg-emerald-950/80 backdrop-blur-md">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+            <a href="#top" class="flex items-center gap-2.5 font-black tracking-tight text-lg sm:text-xl text-amber-300">
+                <span class="text-2xl">🔫</span>
+                <span>BIG BOY GUN</span>
+            </a>
+
+            <nav class="hidden md:flex items-center gap-6 text-sm font-bold text-emerald-100/85">
+                <a href="#play-arena" class="hover:text-amber-300 transition">Play Arena</a>
+                <a href="#arsenal" class="hover:text-amber-300 transition">Arsenal</a>
+                <a href="#how-to-play" class="hover:text-amber-300 transition">Controls</a>
+            </nav>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div class="site-card rounded-full px-3 py-1.5 text-xs font-extrabold text-amber-300 flex items-center gap-1.5">
+                    <span>🏆</span>
+                    <span>Best:</span>
+                    <span id="nav-best">0</span>
+                </div>
+                <a href="#play-arena" id="nav-play-btn" class="btn-arcade rounded-xl px-3.5 py-2 text-xs sm:text-sm font-black uppercase tracking-wide">
+                    Play
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Banner -->
+    <section id="top" class="max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-6 sm:pt-12 sm:pb-8">
+        <div class="site-card rounded-3xl p-6 sm:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div class="max-w-2xl">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-300/35 text-emerald-200 text-xs font-extrabold uppercase tracking-wider mb-3">
+                    <span>🌲</span> Stylized 3D First-Person Forest Shooter
+                </div>
+                <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-amber-300 leading-tight">
+                    BIG BOY GUN
+                </h1>
+                <p class="text-emerald-100/85 text-sm sm:text-base mt-3 leading-relaxed">
+                    Battle hovering patrol bots across a sunlit 3D pine-and-oak forest clearing. Switch between four distinct weapons—including the explosive twin-core cannon—on desktop or mobile.
+                </p>
+                <div class="flex flex-wrap items-center gap-3 mt-5">
+                    <button id="hero-deploy-btn" type="button" class="btn-arcade rounded-2xl px-6 py-3.5 text-sm sm:text-base font-black uppercase tracking-wider cursor-pointer">
+                        🚀 Launch Forest Arena
+                    </button>
+                    <button id="btn-share-score" type="button" class="touch-btn site-card hover:bg-emerald-900/70 rounded-2xl px-4 py-3.5 text-xs sm:text-sm font-extrabold text-emerald-100 cursor-pointer">
+                        📋 Share High Score
+                    </button>
+                    <button id="btn-copy-link" type="button" class="touch-btn site-card hover:bg-emerald-900/70 rounded-2xl px-4 py-3.5 text-xs sm:text-sm font-extrabold text-amber-200 cursor-pointer">
+                        🔗 Copy Page Link
+                    </button>
+                    <button id="btn-friend-invite" type="button" class="touch-btn site-card hover:bg-emerald-900/70 rounded-2xl px-4 py-3.5 text-xs sm:text-sm font-extrabold text-emerald-200 cursor-pointer">
+                        📱 Friend Link Helper
+                    </button>
+                </div>
+
+                <!-- Share & Live URL Helper Box -->
+                <div id="friend-link-panel" class="hidden mt-4 rounded-2xl bg-black/35 border border-emerald-300/25 p-4 text-xs space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-black text-amber-300 uppercase tracking-wider">Share With Your Friend (Mobile Ready)</span>
+                        <button id="btn-close-invite" type="button" class="text-emerald-200/75 hover:text-white font-bold cursor-pointer">✕</button>
+                    </div>
+                    <p class="text-emerald-100/80 leading-relaxed">
+                        Once you upload this <code class="text-amber-200">index.html</code> file to wherever you host your HTML games, paste its live URL below so your friend can open it on their phone browser:
+                    </p>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input id="custom-live-url" type="url" placeholder="Paste your live https:// link here..."
+                               class="flex-1 rounded-xl bg-emerald-950/90 border border-emerald-300/25 px-3 py-2 text-xs text-white placeholder-emerald-200/40 focus:outline-none focus:border-amber-300" />
+                        <button id="btn-copy-invite-msg" type="button" class="touch-btn btn-arcade rounded-xl px-4 py-2 text-xs font-black uppercase cursor-pointer">
+                            Copy Friend Invite
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 sm:gap-4 lg:w-80 shrink-0">
+                <div class="rounded-2xl bg-black/30 border border-white/10 p-4">
+                    <div class="text-[11px] uppercase tracking-wider text-emerald-300/75 font-bold">High Score</div>
+                    <div id="hero-best" class="text-2xl sm:text-3xl font-black text-amber-300 mt-1">0</div>
+                </div>
+                <div class="rounded-2xl bg-black/30 border border-white/10 p-4">
+                    <div class="text-[11px] uppercase tracking-wider text-emerald-300/75 font-bold">Weapons</div>
+                    <div class="text-2xl sm:text-3xl font-black text-white mt-1">4 Guns</div>
+                </div>
+                <div class="rounded-2xl bg-black/30 border border-white/10 p-4">
+                    <div class="text-[11px] uppercase tracking-wider text-emerald-300/75 font-bold">Platforms</div>
+                    <div class="text-sm sm:text-base font-black text-emerald-200 mt-1">PC & Mobile</div>
+                </div>
+                <div class="rounded-2xl bg-black/30 border border-white/10 p-4">
+                    <div class="text-[11px] uppercase tracking-wider text-emerald-300/75 font-bold">Engine</div>
+                    <div class="text-sm sm:text-base font-black text-cyan-300 mt-1">Three.js 3D</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Embedded Interactive Game Stage -->
+    <section id="play-arena" class="max-w-6xl mx-auto px-4 sm:px-6 py-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2 text-sm font-extrabold text-emerald-200">
+                <span>🎮</span>
+                <span>Live 3D Arena Stage</span>
+            </div>
+            <button id="btn-fullscreen" type="button" class="touch-btn site-card hover:bg-emerald-900/70 rounded-xl px-3.5 py-1.5 text-xs font-extrabold text-amber-200 cursor-pointer">
+                ⛶ Fullscreen Stage
+            </button>
+        </div>
+
+        <div id="game-stage" class="relative w-full h-[74vh] min-h-[480px] max-h-[780px] rounded-3xl overflow-hidden border border-emerald-300/25 shadow-2xl bg-[#0d1f16]">
+
+            <!-- Main 3D WebGL Canvas -->
+            <canvas id="game-canvas"></canvas>
+
+            <!-- Scope Vignette Overlay -->
+            <div id="scope-overlay" class="pointer-events-none absolute inset-0 z-10 opacity-0 transition-opacity duration-150"
+                 style="background: radial-gradient(circle at center, transparent 34%, rgba(5, 15, 10, 0.78) 76%);">
+            </div>
+
+            <!-- Center Crosshair + Hitmarker -->
+            <div id="crosshair-wrap" class="pointer-events-none absolute inset-0 z-20 flex items-center justify-center opacity-0 transition-opacity duration-150">
+                <div id="crosshair" class="relative flex items-center justify-center transition-transform duration-75">
+                    <div class="w-1.5 h-1.5 rounded-full bg-amber-300 shadow-[0_0_8px_rgba(253,224,71,0.95)]"></div>
+                    <div id="ch-top" class="absolute -top-3.5 w-0.5 h-2 rounded-full bg-white/90"></div>
+                    <div id="ch-bottom" class="absolute top-2.5 w-0.5 h-2 rounded-full bg-white/90"></div>
+                    <div id="ch-left" class="absolute -left-3.5 h-0.5 w-2 rounded-full bg-white/90"></div>
+                    <div id="ch-right" class="absolute left-2.5 h-0.5 w-2 rounded-full bg-white/90"></div>
+                </div>
+                <!-- Hitmarker X -->
+                <div id="hitmarker" class="absolute w-7 h-7 opacity-0 scale-75 transition-all duration-75">
+                    <span class="absolute top-1/2 left-0 w-2.5 h-0.5 bg-rose-400 -translate-y-1/2 rotate-45 shadow-[0_0_6px_#fb7185]"></span>
+                    <span class="absolute top-1/2 right-0 w-2.5 h-0.5 bg-rose-400 -translate-y-1/2 -rotate-45 shadow-[0_0_6px_#fb7185]"></span>
+                    <span class="absolute top-1/2 left-0 w-2.5 h-0.5 bg-rose-400 -translate-y-1/2 -rotate-45 shadow-[0_0_6px_#fb7185]"></span>
+                    <span class="absolute top-1/2 right-0 w-2.5 h-0.5 bg-rose-400 -translate-y-1/2 rotate-45 shadow-[0_0_6px_#fb7185]"></span>
+                </div>
+                <div id="reload-banner" class="hidden absolute top-[58%] px-3 py-1 rounded-full bg-amber-500/20 border border-amber-300/60 text-amber-200 text-xs font-extrabold tracking-widest uppercase">
+                    RELOADING...
+                </div>
+            </div>
+
+            <!-- Damage Vignette Flash -->
+            <div id="damage-flash" class="pointer-events-none absolute inset-0 z-10 opacity-0 transition-opacity duration-150"
+                 style="background: radial-gradient(circle at center, transparent 45%, rgba(239, 68, 68, 0.45) 100%);">
+            </div>
+
+            <!-- In-Game HUD -->
+            <div id="hud" class="pointer-events-none absolute inset-0 z-30 p-2.5 sm:p-4 flex flex-col justify-between opacity-0 transition-opacity duration-200">
+                <!-- Top Row: Wave, Score & Utility Buttons -->
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div class="hud-panel rounded-2xl px-3 py-1.5 sm:px-3.5 sm:py-2 flex items-center gap-2 sm:gap-2.5">
+                            <span class="text-lg sm:text-xl">🌲</span>
+                            <div>
+                                <div class="text-[10px] uppercase tracking-wider text-emerald-300/80 font-bold">Wave</div>
+                                <div id="hud-wave" class="text-base sm:text-xl font-black text-amber-300 leading-none">1</div>
+                            </div>
+                            <div class="w-px h-6 sm:h-7 bg-white/15 mx-0.5"></div>
+                            <div>
+                                <div class="text-[10px] uppercase tracking-wider text-emerald-300/80 font-bold">Bots Left</div>
+                                <div id="hud-bots" class="text-base sm:text-xl font-black text-white leading-none">0</div>
+                            </div>
+                        </div>
+
+                        <div class="hud-panel rounded-2xl px-3 py-1.5 sm:px-3.5 sm:py-2 flex items-center gap-2.5 sm:gap-3">
+                            <div>
+                                <div class="text-[10px] uppercase tracking-wider text-emerald-300/80 font-bold">Score</div>
+                                <div id="hud-score" class="text-base sm:text-xl font-black text-white leading-none">0</div>
+                            </div>
+                            <div class="w-px h-6 sm:h-7 bg-white/15"></div>
+                            <div>
+                                <div class="text-[10px] uppercase tracking-wider text-amber-300/80 font-bold">Best</div>
+                                <div id="hud-best" class="text-base sm:text-xl font-black text-amber-300 leading-none">0</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Look Mode & Audio/Pause Controls -->
+                    <div class="pointer-events-auto flex items-center gap-1.5 sm:gap-2">
+                        <div id="look-mode-pill" class="hud-panel rounded-full px-2.5 sm:px-3 py-1.5 text-[10px] sm:text-[11px] font-bold text-emerald-200 flex items-center gap-1.5">
+                            <span id="look-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                            <span id="look-mode-text">Click to Lock • Drag to Look</span>
+                        </div>
+                        <button id="btn-mute" type="button" title="Toggle Sound" class="touch-btn hud-panel hover:bg-emerald-900/70 rounded-xl px-3 py-2 text-xs font-bold cursor-pointer">
+                            <span id="mute-icon">🔊</span>
+                        </button>
+                        <button id="btn-touch-toggle" type="button" title="Toggle Touch Controls" class="touch-btn hud-panel hover:bg-emerald-900/70 rounded-xl px-2.5 py-2 text-xs font-bold cursor-pointer">
+                            📱
+                        </button>
+                        <button id="btn-pause" type="button" title="Pause (ESC / P)" class="touch-btn hud-panel hover:bg-emerald-900/70 rounded-xl px-3 py-2 text-xs font-bold cursor-pointer">
+                            ⏸
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Wave Banner Announcement -->
+                <div class="flex justify-center">
+                    <div id="wave-announcement" class="wave-badge hud-panel rounded-2xl px-5 py-2 sm:px-6 sm:py-2.5 border-amber-400/60 text-center opacity-0 transition-opacity duration-300">
+                        <div class="text-[10px] sm:text-[11px] uppercase tracking-widest text-amber-300 font-extrabold">Incoming Forest Patrol</div>
+                        <div id="wave-announcement-title" class="text-lg sm:text-2xl font-black text-white">WAVE 1</div>
+                    </div>
+                </div>
+
+                <!-- Mobile / Touch Controls Layer -->
+                <div id="mobile-controls" class="pointer-events-none absolute inset-x-0 bottom-28 sm:bottom-24 z-30 px-3 flex items-end justify-between">
+                    <!-- Left Virtual Joystick -->
+                    <div id="joystick-zone" class="pointer-events-auto relative w-28 h-28 rounded-full hud-panel border-emerald-300/35 flex items-center justify-center" style="touch-action: none;">
+                        <div class="w-10 h-10 rounded-full border border-emerald-200/20 pointer-events-none"></div>
+                        <div id="joystick-knob" class="w-12 h-12 rounded-full bg-gradient-to-br from-emerald-300 to-teal-500 shadow-[0_4px_14px_rgba(16,185,129,0.55)] border-2 border-white/80 pointer-events-none transition-transform duration-75" style="transform: translate(0px, 0px);"></div>
+                    </div>
+
+                    <!-- Right Touch Action Cluster -->
+                    <div class="pointer-events-auto flex flex-col items-end gap-2.5" style="touch-action: none;">
+                        <div class="flex items-center gap-2">
+                            <button id="touch-zoom" type="button" class="touch-btn hud-panel w-12 h-12 rounded-2xl border-cyan-300/40 text-cyan-200 text-[11px] font-black uppercase flex flex-col items-center justify-center shadow-lg">
+                                <span>🔍</span>
+                                <span class="text-[9px] mt-0.5">ZOOM</span>
+                            </button>
+                            <button id="touch-reload" type="button" class="touch-btn hud-panel w-12 h-12 rounded-2xl border-amber-300/40 text-amber-200 text-[11px] font-black uppercase flex flex-col items-center justify-center shadow-lg">
+                                <span>🔄</span>
+                                <span class="text-[9px] mt-0.5">RLD</span>
+                            </button>
+                            <button id="touch-jump" type="button" class="touch-btn hud-panel w-12 h-12 rounded-2xl border-emerald-300/40 text-emerald-200 text-[11px] font-black uppercase flex flex-col items-center justify-center shadow-lg">
+                                <span>⬆️</span>
+                                <span class="text-[9px] mt-0.5">JUMP</span>
+                            </button>
+                        </div>
+
+                        <button id="touch-fire" type="button" class="touch-btn w-20 h-20 rounded-full bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500 text-stone-950 font-black text-sm tracking-wider uppercase border-2 border-amber-100/80 shadow-[0_8px_22px_rgba(249,115,22,0.55)] flex flex-col items-center justify-center">
+                            <span class="text-xl leading-none">🔥</span>
+                            <span class="text-[10px] mt-0.5">FIRE</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Bottom Row: Health/Shield/Stamina + Weapon Selector & Stats -->
+                <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-2 sm:gap-3">
+                    <!-- Vitals Card -->
+                    <div class="hud-panel rounded-2xl p-2.5 sm:p-3.5 w-full sm:w-72 space-y-1.5 sm:space-y-2">
+                        <div>
+                            <div class="flex justify-between text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider mb-0.5 sm:mb-1">
+                                <span class="text-emerald-200">💚 Hull HP</span>
+                                <span id="hud-hp-text" class="text-white">100 / 100</span>
+                            </div>
+                            <div class="w-full h-2 sm:h-2.5 rounded-full bg-black/50 overflow-hidden">
+                                <div id="hud-hp-bar" class="h-full bg-gradient-to-r from-emerald-500 to-lime-400 transition-all duration-150" style="width: 100%"></div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider mb-0.5 sm:mb-1">
+                                <span class="text-cyan-200">🛡️ Energy Shield</span>
+                                <span id="hud-shield-text" class="text-cyan-300">50 / 50</span>
+                            </div>
+                            <div class="w-full h-1.5 sm:h-2 rounded-full bg-black/50 overflow-hidden">
+                                <div id="hud-shield-bar" class="h-full bg-gradient-to-r from-sky-500 to-cyan-300 transition-all duration-150" style="width: 100%"></div>
+                            </div>
+                        </div>
+
+                        <div class="hidden sm:block">
+                            <div class="flex justify-between text-[11px] font-extrabold uppercase tracking-wider mb-1">
+                                <span class="text-amber-200">⚡ Sprint Stamina</span>
+                                <span id="hud-stamina-text" class="text-amber-300">100%</span>
+                            </div>
+                            <div class="w-full h-1.5 rounded-full bg-black/50 overflow-hidden">
+                                <div id="hud-stamina-bar" class="h-full bg-gradient-to-r from-amber-500 to-yellow-300 transition-all duration-100" style="width: 100%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Active Weapon Card & Hotbar -->
+                    <div class="flex flex-col sm:flex-row items-stretch sm:items-end gap-2 sm:gap-2.5">
+                        <!-- Weapon Selector Pills [1]..[4] -->
+                        <div class="pointer-events-auto hud-panel rounded-2xl p-1.5 sm:p-2 grid grid-cols-4 sm:flex sm:flex-col gap-1 sm:gap-1.5">
+                            <button data-slot="0" type="button" class="weapon-slot touch-btn px-2 py-2 sm:px-2.5 sm:py-1.5 rounded-xl text-center sm:text-left text-[11px] sm:text-xs font-extrabold transition cursor-pointer bg-amber-400 text-stone-950">
+                                <span class="hidden sm:inline opacity-75 mr-1">[1]</span>Scout
+                            </button>
+                            <button data-slot="1" type="button" class="weapon-slot touch-btn px-2 py-2 sm:px-2.5 sm:py-1.5 rounded-xl text-center sm:text-left text-[11px] sm:text-xs font-extrabold transition cursor-pointer bg-white/10 text-emerald-100 hover:bg-white/20">
+                                <span class="hidden sm:inline opacity-75 mr-1">[2]</span>Boom
+                            </button>
+                            <button data-slot="2" type="button" class="weapon-slot touch-btn px-2 py-2 sm:px-2.5 sm:py-1.5 rounded-xl text-center sm:text-left text-[11px] sm:text-xs font-extrabold transition cursor-pointer bg-white/10 text-emerald-100 hover:bg-white/20">
+                                <span class="hidden sm:inline opacity-75 mr-1">[3]</span>Rail
+                            </button>
+                            <button data-slot="3" type="button" class="weapon-slot touch-btn px-2 py-2 sm:px-2.5 sm:py-1.5 rounded-xl text-center sm:text-left text-[11px] sm:text-xs font-extrabold transition cursor-pointer bg-orange-500/25 border border-orange-400/50 text-amber-200 hover:bg-orange-500/35">
+                                <span class="hidden sm:inline opacity-75 mr-1">[4]</span>BIG BOY
+                            </button>
+                        </div>
+
+                        <!-- Active Gun Detail & Stat Bars -->
+                        <div class="hud-panel rounded-2xl p-2.5 sm:p-3.5 w-full sm:w-80">
+                            <div class="flex items-baseline justify-between gap-2 mb-1 sm:mb-1.5">
+                                <div>
+                                    <div id="hud-gun-name" class="text-sm sm:text-base font-black text-amber-300 tracking-wide">Scout Blaster</div>
+                                    <div id="hud-gun-tag" class="hidden sm:block text-[11px] text-emerald-200/80">Rapid light plasma carbine</div>
+                                </div>
+                                <div class="text-right">
+                                    <div id="hud-ammo" class="text-lg sm:text-xl font-black text-white leading-none">24 <span class="text-xs text-emerald-300/70">/ 24</span></div>
+                                    <div class="text-[9px] sm:text-[10px] uppercase tracking-wider text-emerald-300/70 font-bold mt-0.5">Ammo</div>
+                                </div>
+                            </div>
+
+                            <div class="space-y-1 sm:space-y-1.5 mt-1.5 sm:mt-2.5 pt-1.5 sm:pt-2 border-t border-white/10 text-[10px] font-bold uppercase tracking-wider">
+                                <div class="flex items-center gap-2">
+                                    <span class="w-14 sm:w-16 text-emerald-200/85">Damage</span>
+                                    <div class="flex-1 h-1.5 rounded-full bg-black/50 overflow-hidden">
+                                        <div id="stat-dmg" class="h-full bg-rose-400 transition-all duration-150" style="width: 32%"></div>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <span class="w-14 sm:w-16 text-emerald-200/85">Fire Rate</span>
+                                    <div class="flex-1 h-1.5 rounded-full bg-black/50 overflow-hidden">
+                                        <div id="stat-rate" class="h-full bg-amber-300 transition-all duration-150" style="width: 84%"></div>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <span class="w-14 sm:w-16 text-emerald-200/85">Accuracy</span>
+                                    <div class="flex-1 h-1.5 rounded-full bg-black/50 overflow-hidden">
+                                        <div id="stat-acc" class="h-full bg-cyan-300 transition-all duration-150" style="width: 92%"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="hidden sm:flex justify-between text-[10px] text-emerald-200/70 mt-2.5 pt-1.5 border-t border-white/10">
+                                <span><b>WASD</b> Move • <b>Space</b> Jump • <b>Shift</b> Sprint</span>
+                                <span><b>LMB</b> Fire • <b>RMB/Z</b> Zoom • <b>R</b> Reload</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Start / Pause / Game Over Modal -->
+            <div id="overlay" class="absolute inset-0 z-40 flex items-center justify-center bg-emerald-950/65 backdrop-blur-sm p-4">
+                <div class="hud-panel rounded-3xl max-w-lg w-full p-5 sm:p-7 text-center border border-emerald-300/30 max-h-[92vh] overflow-y-auto">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-300/35 text-emerald-200 text-xs font-extrabold uppercase tracking-wider mb-3">
+                        <span>🌲</span> First-Person Forest Arena
+                    </div>
+                    <h2 id="overlay-title" class="text-3xl sm:text-4xl font-black tracking-tight text-amber-300 drop-shadow">
+                        BIG BOY GUN
+                    </h2>
+                    <p id="overlay-desc" class="text-emerald-100/85 text-xs sm:text-sm mt-2 mb-4">
+                        Clear waves of hovering forest bots using four distinct weapons—including the explosive twin-core cannon.
+                    </p>
+
+                    <div id="gameover-stats" class="hidden grid-cols-3 gap-2 mb-4 p-3 rounded-2xl bg-black/35 border border-white/10">
+                        <div>
+                            <div class="text-[10px] uppercase tracking-wider text-emerald-200/75 font-bold">Score</div>
+                            <div id="final-score" class="text-lg sm:text-xl font-black text-white">0</div>
+                        </div>
+                        <div>
+                            <div class="text-[10px] uppercase tracking-wider text-emerald-200/75 font-bold">Wave</div>
+                            <div id="final-wave" class="text-lg sm:text-xl font-black text-amber-300">1</div>
+                        </div>
+                        <div>
+                            <div class="text-[10px] uppercase tracking-wider text-emerald-200/75 font-bold">Bots</div>
+                            <div id="final-kills" class="text-lg sm:text-xl font-black text-emerald-300">0</div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-left text-xs mb-5">
+                        <div class="p-2 rounded-xl bg-white/5">
+                            <div class="font-extrabold text-sky-300">[1] Scout Blaster</div>
+                            <div class="text-emerald-100/75 text-[11px]">Fast light plasma shots</div>
+                        </div>
+                        <div class="p-2 rounded-xl bg-white/5">
+                            <div class="font-extrabold text-amber-300">[2] Boom Scattergun</div>
+                            <div class="text-emerald-100/75 text-[11px]">7-pellet blast, heavy close punch</div>
+                        </div>
+                        <div class="p-2 rounded-xl bg-white/5">
+                            <div class="font-extrabold text-lime-300">[3] Rail Marksman</div>
+                            <div class="text-emerald-100/75 text-[11px]">High damage + Zoom (RMB / Z)</div>
+                        </div>
+                        <div class="p-2 rounded-xl bg-orange-500/15 border border-orange-400/40">
+                            <div class="font-extrabold text-orange-300">[4] BIG BOY GUN</div>
+                            <div class="text-amber-100/85 text-[11px]">Giant cannon + explosive splash!</div>
+                        </div>
+                    </div>
+
+                    <button id="btn-start" type="button" class="btn-arcade w-full py-3.5 rounded-2xl text-lg font-black tracking-wider uppercase cursor-pointer">
+                        DEPLOY TO FOREST
+                    </button>
+
+                    <div class="mt-4 text-[11px] text-emerald-200/75">
+                        Desktop: Lock mouse or drag to look • Mobile: Left stick to move, right drag to look • Best: <b id="overlay-best" class="text-amber-300">0</b>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Weapon Arsenal Showcase -->
+    <section id="arsenal" class="max-w-6xl mx-auto px-4 sm:px-6 py-8">
+        <h2 class="text-xl sm:text-2xl font-black text-amber-300 mb-4">🔫 Forest Arsenal</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="site-card rounded-2xl p-4">
+                <div class="text-xs font-extrabold uppercase text-sky-300">Slot [1] • Carbine</div>
+                <div class="text-lg font-black text-white mt-0.5">Scout Blaster</div>
+                <p class="text-xs text-emerald-100/75 mt-1.5">High fire rate and crisp accuracy for picking off fast drones across the clearing.</p>
+            </div>
+            <div class="site-card rounded-2xl p-4">
+                <div class="text-xs font-extrabold uppercase text-amber-300">Slot [2] • Shotgun</div>
+                <div class="text-lg font-black text-white mt-0.5">Boom Scattergun</div>
+                <p class="text-xs text-emerald-100/75 mt-1.5">Unleashes 7 pellets at once for massive damage when bots get in close.</p>
+            </div>
+            <div class="site-card rounded-2xl p-4">
+                <div class="text-xs font-extrabold uppercase text-lime-300">Slot [3] • Precision</div>
+                <div class="text-lg font-black text-white mt-0.5">Rail Marksman</div>
+                <p class="text-xs text-emerald-100/75 mt-1.5">High-velocity lance with optic zoom to snipe heavy patrol units from afar.</p>
+            </div>
+            <div class="site-card rounded-2xl p-4 border-orange-400/40 bg-orange-950/25">
+                <div class="text-xs font-extrabold uppercase text-orange-300">Slot [4] • Heavy Cannon</div>
+                <div class="text-lg font-black text-amber-300 mt-0.5">BIG BOY GUN</div>
+                <p class="text-xs text-amber-100/85 mt-1.5">Oversized twin-core cannon firing explosive plasma blasts with wide splash damage.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- How to Play Guide -->
+    <section id="how-to-play" class="max-w-6xl mx-auto px-4 sm:px-6 pb-10">
+        <h2 class="text-xl sm:text-2xl font-black text-amber-300 mb-4">🕹️ How to Play</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="site-card rounded-2xl p-5 space-y-2 text-sm">
+                <div class="font-black text-emerald-200 text-base">💻 Desktop Controls</div>
+                <p class="text-emerald-100/80 text-xs sm:text-sm"><b>WASD / Arrows</b> to move, <b>Space</b> to jump, <b>Shift</b> to sprint, and <b>R</b> to reload.</p>
+                <p class="text-emerald-100/80 text-xs sm:text-sm"><b>Left-Click</b> to fire (click canvas to lock mouse, or drag to aim), <b>Right-Click / Z</b> to zoom, and <b>1–4 / Scroll</b> to swap guns.</p>
+            </div>
+            <div class="site-card rounded-2xl p-5 space-y-2 text-sm">
+                <div class="font-black text-emerald-200 text-base">📱 Mobile & Tablet Controls</div>
+                <p class="text-emerald-100/80 text-xs sm:text-sm">Use the <b>left virtual thumbstick</b> to run around trees and rocks, and <b>drag on the right side</b> of the screen to aim.</p>
+                <p class="text-emerald-100/80 text-xs sm:text-sm">Tap <b>FIRE</b>, <b>JUMP</b>, <b>RLD</b>, or <b>ZOOM</b> on the right, and tap weapon buttons <b>[1]–[4]</b> along the bottom.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Share Toast Notification -->
+    <div id="share-toast" class="pointer-events-none fixed bottom-5 left-1/2 -translate-x-1/2 z-50 opacity-0 transition-opacity duration-200 hud-panel rounded-full px-4 py-2 text-xs font-extrabold text-amber-300 border-amber-300/40">
+        Score copied to clipboard!
+    </div>
+
+    <!-- Footer -->
+    <footer class="border-t border-emerald-300/15 bg-emerald-950/60">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-emerald-200/75">
+            <div><b>BIG BOY GUN</b> • Built with Three.js & Web Audio</div>
+            <div class="flex items-center gap-4">
+                <a href="#top" class="hover:text-amber-300 transition">Back to Top</a>
+                <a href="#play-arena" class="hover:text-amber-300 transition">Jump to Arena</a>
+            </div>
+        </div>
+    </footer>
+
+    <script type="module">
+        import * as THREE from 'three';
+
+        /* =====================================================================
+           BIG BOY GUN — Stylized First-Person 3D Forest Shooter
+           Single-file Three.js (0.170.0) ES Module + Web Audio Synthesizer
+        ===================================================================== */
+
+        // ---------- 1. WEAPON DEFINITIONS & STATS ----------
+        const WEAPONS = [
+            {
+                id: 'scout',
+                key: '1',
+                name: 'Scout Blaster',
+                tag: 'Rapid light plasma carbine',
+                damage: 24,
+                fireRate: 7.5,       // shots per second
+                magSize: 24,
+                reloadTime: 1.05,
+                spread: 0.014,
+                pellets: 1,
+                splashRadius: 0,
+                recoilKick: 0.06,
+                recoilPitch: 0.012,
+                projectileSpeed: 95,
+                color: 0x38bdf8,
+                stats: { dmg: 32, rate: 84, acc: 92 }
+            },
+            {
+                id: 'boom',
+                key: '2',
+                name: 'Boom Scattergun',
+                tag: '7-pellet close-range breaker',
+                damage: 18,        // per pellet -> up to 126 close up
+                fireRate: 1.55,
+                magSize: 8,
+                reloadTime: 1.45,
+                spread: 0.095,
+                pellets: 7,
+                splashRadius: 0,
+                recoilKick: 0.19,
+                recoilPitch: 0.048,
+                projectileSpeed: 78,
+                color: 0xfacc15,
+                stats: { dmg: 76, rate: 34, acc: 36 }
+            },
+            {
+                id: 'rail',
+                key: '3',
+                name: 'Rail Marksman',
+                tag: 'Precision high-velocity lance (Zoom: RMB/Z)',
+                damage: 85,
+                fireRate: 1.35,
+                magSize: 6,
+                reloadTime: 1.5,
+                spread: 0.002,
+                pellets: 1,
+                splashRadius: 0,
+                recoilKick: 0.17,
+                recoilPitch: 0.038,
+                projectileSpeed: 155,
+                color: 0x4ade80,
+                stats: { dmg: 88, rate: 30, acc: 99 }
+            },
+            {
+                id: 'bigboy',
+                key: '4',
+                name: 'BIG BOY GUN',
+                tag: 'Oversized twin-core cannon with splash blast!',
+                damage: 140,
+                fireRate: 0.95,
+                magSize: 4,
+                reloadTime: 1.9,
+                spread: 0.02,
+                pellets: 1,
+                splashRadius: 7.5,
+                recoilKick: 0.34,
+                recoilPitch: 0.075,
+                projectileSpeed: 64,
+                color: 0xf97316,
+                stats: { dmg: 100, rate: 22, acc: 74 }
+            }
+        ];
+
+        // ---------- 2. SYNTHESIZED AUDIO ENGINE (Web Audio API) ----------
+        const AudioFX = {
+            ctx: null,
+            muted: false,
+            ensure() {
+                if (!this.ctx) {
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    if (AC) this.ctx = new AC();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume().catch(() => {});
+                }
+            },
+            playShot(weaponId) {
+                if (this.muted || !this.ctx) return;
+                const t = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+
+                if (weaponId === 'scout') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(760, t);
+                    osc.frequency.exponentialRampToValueAtTime(160, t + 0.09);
+                    gain.gain.setValueAtTime(0.11, t);
+                    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.095);
+                    osc.connect(gain); gain.connect(this.ctx.destination);
+                    osc.start(t); osc.stop(t + 0.1);
+                } else if (weaponId === 'boom') {
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(210, t);
+                    osc.frequency.exponentialRampToValueAtTime(48, t + 0.22);
+                    gain.gain.setValueAtTime(0.18, t);
+                    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.23);
+                    osc.connect(gain); gain.connect(this.ctx.destination);
+                    osc.start(t); osc.stop(t + 0.24);
+                    this._noiseBurst(0.16, 950, 0.16);
+                } else if (weaponId === 'rail') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(1350, t);
+                    osc.frequency.exponentialRampToValueAtTime(120, t + 0.18);
+                    gain.gain.setValueAtTime(0.15, t);
+                    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.19);
+                    osc.connect(gain); gain.connect(this.ctx.destination);
+                    osc.start(t); osc.stop(t + 0.2);
+                } else if (weaponId === 'bigboy') {
+                    // Deep heavy Big Boy cannon thump + sub drop
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(155, t);
+                    osc.frequency.exponentialRampToValueAtTime(34, t + 0.42);
+                    gain.gain.setValueAtTime(0.26, t);
+                    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.44);
+                    osc.connect(gain); gain.connect(this.ctx.destination);
+                    osc.start(t); osc.stop(t + 0.45);
+                    this._noiseBurst(0.32, 520, 0.24);
+                }
+            },
+            _noiseBurst(duration, cutoff, volume) {
+                if (this.muted || !this.ctx) return;
+                const t = this.ctx.currentTime;
+                const len = Math.floor(this.ctx.sampleRate * duration);
+                const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+                const data = buf.getChannelData(0);
+                for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+                const src = this.ctx.createBufferSource();
+                src.buffer = buf;
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(cutoff, t);
+                const g = this.ctx.createGain();
+                g.gain.setValueAtTime(volume, t);
+                g.gain.exponentialRampToValueAtTime(0.001, t + duration);
+                src.connect(filter); filter.connect(g); g.connect(this.ctx.destination);
+                src.start(t);
+            },
+            playHit(killed = false) {
+                if (this.muted || !this.ctx) return;
+                const t = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = killed ? 'triangle' : 'sine';
+                osc.frequency.setValueAtTime(killed ? 620 : 940, t);
+                osc.frequency.exponentialRampToValueAtTime(killed ? 1180 : 520, t + 0.08);
+                gain.gain.setValueAtTime(0.12, t);
+                gain.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+                osc.connect(gain); gain.connect(this.ctx.destination);
+                osc.start(t); osc.stop(t + 0.095);
+            },
+            playReload() {
+                if (this.muted || !this.ctx) return;
+                const t = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(340, t);
+                osc.frequency.setValueAtTime(520, t + 0.08);
+                gain.gain.setValueAtTime(0.1, t);
+                gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+                osc.connect(gain); gain.connect(this.ctx.destination);
+                osc.start(t); osc.stop(t + 0.17);
+            },
+            playPlayerHurt() {
+                if (this.muted || !this.ctx) return;
+                const t = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(190, t);
+                osc.frequency.linearRampToValueAtTime(85, t + 0.18);
+                gain.gain.setValueAtTime(0.16, t);
+                gain.gain.exponentialRampToValueAtTime(0.001, t + 0.19);
+                osc.connect(gain); gain.connect(this.ctx.destination);
+                osc.start(t); osc.stop(t + 0.2);
+            }
+        };
+
+        // ---------- 3. GAME STATE & CONFIGURATION ----------
+        const STORAGE_KEY = 'big_boy_gun_best_v1';
+        let bestScore = parseInt(localStorage.getItem(STORAGE_KEY) || '0', 10);
+
+        const ARENA_RADIUS = 68;
+        const EYE_HEIGHT = 1.75;
+        const GRAVITY = -26;
+        const JUMP_VEL = 10.5;
+        const WALK_SPEED = 10.5;
+        const SPRINT_SPEED = 16.2;
+
+        const game = {
+            mode: 'menu', // 'menu' | 'playing' | 'paused' | 'gameover'
+            score: 0,
+            wave: 1,
+            kills: 0,
+            waveClearTimer: 0,
+            player: {
+                pos: new THREE.Vector3(0, 0, 14),
+                vel: new THREE.Vector3(0, 0, 0),
+                yaw: 0,
+                pitch: 0,
+                grounded: true,
+                hp: 100,
+                maxHp: 100,
+                shield: 50,
+                maxShield: 50,
+                shieldRegenDelay: 0,
+                stamina: 100,
+                sprinting: false,
+                zoomed: false,
+                bobPhase: 0,
+                recoilOffset: 0,
+                recoilPitchKick: 0,
+                muzzleTimer: 0
+            },
+            weapons: WEAPONS.map(w => ({
+                ...w,
+                ammo: w.magSize,
+                reloading: false,
+                reloadTimer: 0,
+                fireCooldown: 0
+            })),
+            activeSlot: 0,
+            pointerLocked: false,
+            draggingLook: false,
+            lastMouseX: 0,
+            lastMouseY: 0,
+            lookTouchId: null,
+            lastLookTouchX: 0,
+            lastLookTouchY: 0,
+            joystickTouchId: null,
+            joystickMoveX: 0, // -1 (left) to +1 (right)
+            joystickMoveY: 0, // -1 (forward) to +1 (backward)
+            hitmarkerTimer: 0,
+            damageFlashTimer: 0
+        };
+
+        const keys = {
+            forward: false,
+            backward: false,
+            left: false,
+            right: false,
+            jump: false,
+            sprint: false,
+            fire: false
+        };
+
+        // ---------- 4. THREE.JS WORLD & ENTITIES ----------
+        const canvas = document.getElementById('game-canvas');
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x7fd1b9);
+        scene.fog = new THREE.FogExp2(0x74c6b0, 0.0115);
+
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.08, 240);
+        camera.rotation.order = 'YXZ';
+        scene.add(camera);
+
+        // Viewmodel container attached to camera
+        const viewmodelGroup = new THREE.Group();
+        viewmodelGroup.position.set(0.32, -0.28, -0.52);
+        camera.add(viewmodelGroup);
+
+        const gunMeshes = [];
+        const muzzleFlashes = [];
+
+        // World collections
+        const cylinderObstacles = []; // { x, z, radius }
+        const boxObstacles = [];      // { minX, maxX, minZ, maxZ, height }
+        const enemies = [];
+        const playerProjectiles = [];
+        const enemyProjectiles = [];
+        const particles = [];
+
+        function getGroundHeight(x, z) {
+            const dist = Math.hypot(x, z);
+            const clearingFlatten = Math.min(1, Math.max(0, (dist - 8) / 22));
+            const gentle = (Math.sin(x * 0.07) * Math.cos(z * 0.07) * 1.15 + Math.cos(x * 0.04 + z * 0.05) * 0.65) * clearingFlatten;
+            const rim = dist > ARENA_RADIUS - 10 ? Math.pow((dist - (ARENA_RADIUS - 10)) * 0.25, 2) * 0.55 : 0;
+            return gentle + rim;
+        }
+
+        function setupLightingAndSky() {
+            // Sky dome gradient
+            const skyGeo = new THREE.SphereGeometry(190, 24, 16);
+            const skyMat = new THREE.ShaderMaterial({
+                side: THREE.BackSide,
+                depthWrite: false,
+                uniforms: {
+                    topColor: { value: new THREE.Color(0x2596be) },
+                    horizonColor: { value: new THREE.Color(0xcffafe) },
+                    bottomColor: { value: new THREE.Color(0x1e4620) }
+                },
+                vertexShader: `
+                    varying vec3 vWorldPos;
+                    void main() {
+                        vec4 wp = modelMatrix * vec4(position, 1.0);
+                        vWorldPos = wp.xyz;
+                        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                    }
+                `,
+                fragmentShader: `
+                    uniform vec3 topColor;
+                    uniform vec3 horizonColor;
+                    uniform vec3 bottomColor;
+                    varying vec3 vWorldPos;
+                    void main() {
+                        vec3 dir = normalize(vWorldPos);
+                        float h = dir.y;
+                        vec3 col = h >= 0.0
+                            ? mix(horizonColor, topColor, pow(clamp(h, 0.0, 1.0), 0.6))
+                            : mix(horizonColor, bottomColor, pow(clamp(-h * 2.2, 0.0, 1.0), 0.7));
+                        gl_FragColor = vec4(col, 1.0);
+                    }
+                `
+            });
+            scene.add(new THREE.Mesh(skyGeo, skyMat));
+
+            // Hemisphere + warm directional sun
+            const hemi = new THREE.HemisphereLight(0xe0f2fe, 0x1b4332, 0.92);
+            scene.add(hemi);
+
+            const sun = new THREE.DirectionalLight(0xfff3b0, 1.55);
+            sun.position.set(42, 68, 34);
+            sun.castShadow = true;
+            sun.shadow.mapSize.set(2048, 2048);
+            sun.shadow.camera.near = 10;
+            sun.shadow.camera.far = 190;
+            const b = 65;
+            sun.shadow.camera.left = -b;
+            sun.shadow.camera.right = b;
+            sun.shadow.camera.top = b;
+            sun.shadow.camera.bottom = -b;
+            sun.shadow.bias = -0.0005;
+            scene.add(sun);
+
+            // Glowing stylized sun disc
+            const sunDisc = new THREE.Mesh(
+                new THREE.SphereGeometry(7.5, 16, 16),
+                new THREE.MeshBasicMaterial({ color: 0xfef08a, fog: false })
+            );
+            sunDisc.position.set(85, 110, 65);
+            scene.add(sunDisc);
+        }
+
+        function buildForestMap() {
+            // Forest floor
+            const size = ARENA_RADIUS * 2.5;
+            const segs = 72;
+            const groundGeo = new THREE.PlaneGeometry(size, size, segs, segs);
+            groundGeo.rotateX(-Math.PI / 2);
+            const pos = groundGeo.attributes.position;
+            const colors = [];
+            const grassA = new THREE.Color(0x2d6a4f);
+            const grassB = new THREE.Color(0x40916c);
+            const moss = new THREE.Color(0x52b788);
+
+            for (let i = 0; i < pos.count; i++) {
+                const x = pos.getX(i);
+                const z = pos.getZ(i);
+                const y = getGroundHeight(x, z);
+                pos.setY(i, y);
+                const wave = Math.sin(x * 0.11) * Math.cos(z * 0.11) * 0.5 + 0.5;
+                const c = grassA.clone().lerp(grassB, wave).lerp(moss, Math.max(0, y / 2.2) * 0.45);
+                colors.push(c.r, c.g, c.b);
+            }
+            groundGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+            groundGeo.computeVertexNormals();
+
+            const ground = new THREE.Mesh(
+                groundGeo,
+                new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0.04 })
+            );
+            ground.receiveShadow = true;
+            scene.add(ground);
+
+            // Stylized pine & oak trees around clearing & perimeter
+            const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 });
+            const pineMats = [
+                new THREE.MeshStandardMaterial({ color: 0x1b4332, roughness: 0.8 }),
+                new THREE.MeshStandardMaterial({ color: 0x2d6a4f, roughness: 0.8 }),
+                new THREE.MeshStandardMaterial({ color: 0x235347, roughness: 0.8 })
+            ];
+            const oakMats = [
+                new THREE.MeshStandardMaterial({ color: 0x38b000, roughness: 0.78 }),
+                new THREE.MeshStandardMaterial({ color: 0x70e000, roughness: 0.78 }),
+                new THREE.MeshStandardMaterial({ color: 0x2b9348, roughness: 0.78 })
+            ];
+
+            function addPineTree(x, z, scale = 1) {
+                const y = getGroundHeight(x, z);
+                const g = new THREE.Group();
+                g.position.set(x, y, z);
+
+                const trunkH = 5.5 * scale;
+                const trunkR = 0.55 * scale;
+                const trunk = new THREE.Mesh(new THREE.CylinderGeometry(trunkR * 0.75, trunkR, trunkH, 7), trunkMat);
+                trunk.position.y = trunkH / 2;
+                trunk.castShadow = true;
+                trunk.receiveShadow = true;
+                g.add(trunk);
+
+                for (let tier = 0; tier < 3; tier++) {
+                    const coneR = (3.4 - tier * 0.75) * scale;
+                    const coneH = (4.2 - tier * 0.5) * scale;
+                    const cone = new THREE.Mesh(
+                        new THREE.ConeGeometry(coneR, coneH, 7),
+                        pineMats[(tier + Math.floor(Math.abs(x + z))) % pineMats.length]
+                    );
+                    cone.position.y = trunkH + tier * 2.1 * scale + coneH * 0.35;
+                    cone.castShadow = true;
+                    cone.receiveShadow = true;
+                    g.add(cone);
+                }
+                scene.add(g);
+                cylinderObstacles.push({ x, z, radius: trunkR * 1.15 });
+            }
+
+            function addOakTree(x, z, scale = 1) {
+                const y = getGroundHeight(x, z);
+                const g = new THREE.Group();
+                g.position.set(x, y, z);
+
+                const trunkH = 6.2 * scale;
+                const trunkR = 0.72 * scale;
+                const trunk = new THREE.Mesh(new THREE.CylinderGeometry(trunkR * 0.7, trunkR, trunkH, 8), trunkMat);
+                trunk.position.y = trunkH / 2;
+                trunk.castShadow = true;
+                trunk.receiveShadow = true;
+                g.add(trunk);
+
+                const puffs = [
+                    { dx: 0, dy: trunkH + 1.4 * scale, dz: 0, r: 3.3 * scale, m: 0 },
+                    { dx: 1.8 * scale, dy: trunkH + 0.6 * scale, dz: 1.1 * scale, r: 2.3 * scale, m: 1 },
+                    { dx: -1.7 * scale, dy: trunkH + 0.8 * scale, dz: -1.2 * scale, r: 2.4 * scale, m: 2 }
+                ];
+                puffs.forEach(p => {
+                    const mesh = new THREE.Mesh(new THREE.IcosahedronGeometry(p.r, 1), oakMats[p.m]);
+                    mesh.position.set(p.dx, p.dy, p.dz);
+                    mesh.scale.y = 0.75;
+                    mesh.castShadow = true;
+                    mesh.receiveShadow = true;
+                    g.add(mesh);
+                });
+                scene.add(g);
+                cylinderObstacles.push({ x, z, radius: trunkR * 1.2 });
+            }
+
+            // Outer forest ring
+            const ringCount = 34;
+            for (let i = 0; i < ringCount; i++) {
+                const angle = (i / ringCount) * Math.PI * 2 + (i % 2) * 0.04;
+                const radius = ARENA_RADIUS - 4 + ((i * 7) % 9);
+                const x = Math.cos(angle) * radius;
+                const z = Math.sin(angle) * radius;
+                const sc = 0.95 + ((i * 13) % 7) * 0.1;
+                if (i % 2 === 0) addPineTree(x, z, sc);
+                else addOakTree(x, z, sc);
+            }
+
+            // Mid-clearing trees (keeping center & spawn clear)
+            const innerSpots = [
+                [-18, -14, 1.05, 'pine'], [19, -15, 1.1, 'oak'], [-22, 12, 0.95, 'oak'],
+                [21, 14, 1.05, 'pine'], [0, -28, 1.2, 'oak'], [-32, -2, 1.15, 'pine'],
+                [33, -3, 1.0, 'oak'], [-12, 26, 0.9, 'pine'], [14, 27, 1.0, 'oak'],
+                [-38, -24, 1.25, 'pine'], [38, -25, 1.2, 'pine'], [-36, 25, 1.15, 'oak'],
+                [36, 24, 1.2, 'pine']
+            ];
+            innerSpots.forEach(([x, z, sc, kind]) => {
+                if (kind === 'pine') addPineTree(x, z, sc);
+                else addOakTree(x, z, sc);
+            });
+
+            // Mossy boulders for cover
+            const rockMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.85, metalness: 0.08 });
+            const mossCapMat = new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.9 });
+            const rockCoords = [
+                [-8, -6, 1.5], [9, -8, 1.8], [-11, 7, 1.4], [11, 6, 1.6],
+                [0, -17, 2.1], [-24, -4, 1.9], [25, 3, 1.7], [6, 19, 1.45]
+            ];
+            rockCoords.forEach(([x, z, r], idx) => {
+                const y = getGroundHeight(x, z);
+                const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), rockMat);
+                rock.position.set(x, y + r * 0.55, z);
+                rock.scale.set(1.2, 0.8, 1.05);
+                rock.rotation.y = idx * 0.9;
+                rock.castShadow = true;
+                rock.receiveShadow = true;
+                scene.add(rock);
+
+                const moss = new THREE.Mesh(new THREE.DodecahedronGeometry(r * 0.72, 0), mossCapMat);
+                moss.position.set(x, y + r * 0.95, z);
+                moss.scale.set(1.0, 0.35, 0.95);
+                scene.add(moss);
+
+                cylinderObstacles.push({ x, z, radius: r * 0.92 });
+            });
+
+            // Stylized wooden/sci-fi supply crates as tactical cover
+            const crateMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.72 });
+            const trimMat = new THREE.MeshStandardMaterial({ color: 0xfde047, roughness: 0.5, metalness: 0.25 });
+
+            function addCrate(x, z, w, h, d, yaw = 0) {
+                const y = getGroundHeight(x, z);
+                const g = new THREE.Group();
+                g.position.set(x, y, z);
+                g.rotation.y = yaw;
+
+                const box = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), crateMat);
+                box.position.y = h / 2;
+                box.castShadow = true;
+                box.receiveShadow = true;
+                g.add(box);
+
+                const stripe = new THREE.Mesh(new THREE.BoxGeometry(w * 1.03, h * 0.16, d * 1.03), trimMat);
+                stripe.position.y = h * 0.72;
+                g.add(stripe);
+
+                scene.add(g);
+
+                // Axis-aligned bounding approximation for smooth collision
+                const cos = Math.abs(Math.cos(yaw));
+                const sin = Math.abs(Math.sin(yaw));
+                const extX = (w * cos + d * sin) * 0.5 + 0.45;
+                const extZ = (w * sin + d * cos) * 0.5 + 0.45;
+                boxObstacles.push({
+                    minX: x - extX,
+                    maxX: x + extX,
+                    minZ: z - extZ,
+                    maxZ: z + extZ,
+                    height: h
+                });
+            }
+
+            addCrate(-5.5, -11, 2.4, 1.8, 2.2, 0.2);
+            addCrate(6.2, -13, 2.6, 2.1, 2.2, -0.35);
+            addCrate(-14, 2, 2.4, 1.9, 2.4, 0.5);
+            addCrate(15, -2, 2.8, 2.2, 2.2, -0.25);
+            addCrate(0, 8, 2.2, 1.3, 1.8, 0.1);
+        }
+
+        // ---------- 5. 3D VIEWMODEL GUNS (4 DISTINCT MODELS) ----------
+        function buildViewmodels() {
+            const darkMetal = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.75 });
+            const lightArmor = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3, metalness: 0.25 });
+            const gripMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 });
+
+            function makeMuzzleFlash(colorHex, scale = 1) {
+                const flash = new THREE.Mesh(
+                    new THREE.OctahedronGeometry(0.14 * scale, 0),
+                    new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.92 })
+                );
+                flash.scale.set(0.8, 0.8, 2.1);
+                flash.visible = false;
+                return flash;
+            }
+
+            // [1] Scout Blaster: sleek cyan-accented carbine
+            const g1 = new THREE.Group();
+            const b1 = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.14, 0.52), lightArmor);
+            b1.castShadow = false; g1.add(b1);
+            const barrel1 = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.032, 0.26, 10), darkMetal);
+            barrel1.rotation.x = Math.PI / 2; barrel1.position.set(0, 0.02, -0.34); g1.add(barrel1);
+            const glow1 = new THREE.Mesh(
+                new THREE.BoxGeometry(0.12, 0.03, 0.28),
+                new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+            );
+            glow1.position.set(0, 0.04, -0.05); g1.add(glow1);
+            const grip1 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.18, 0.11), gripMat);
+            grip1.position.set(0, -0.13, 0.12); grip1.rotation.x = 0.28; g1.add(grip1);
+            const mf1 = makeMuzzleFlash(0x38bdf8, 0.85);
+            mf1.position.set(0, 0.02, -0.52); g1.add(mf1);
+            viewmodelGroup.add(g1);
+            gunMeshes.push(g1);
+            muzzleFlashes.push(mf1);
+
+            // [2] Boom Scattergun: chunky yellow/slate double-barrel shotgun
+            const g2 = new THREE.Group();
+            const rec2 = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.16, 0.44), darkMetal);
+            g2.add(rec2);
+            const pump2 = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.09, 0.24), new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.45 }));
+            pump2.position.set(0, -0.06, -0.22); g2.add(pump2);
+            [-0.035, 0.035].forEach(ox => {
+                const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.36, 10), darkMetal);
+                tube.rotation.x = Math.PI / 2;
+                tube.position.set(ox, 0.03, -0.35);
+                g2.add(tube);
+            });
+            const grip2 = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.18, 0.12), gripMat);
+            grip2.position.set(0, -0.14, 0.14); grip2.rotation.x = 0.3; g2.add(grip2);
+            const mf2 = makeMuzzleFlash(0xfacc15, 1.35);
+            mf2.position.set(0, 0.03, -0.58); g2.add(mf2);
+            g2.visible = false;
+            viewmodelGroup.add(g2);
+            gunMeshes.push(g2);
+            muzzleFlashes.push(mf2);
+
+            // [3] Rail Marksman: long emerald-rail precision rifle with holo-scope
+            const g3 = new THREE.Group();
+            const body3 = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.12, 0.68), darkMetal);
+            g3.add(body3);
+            const railTop = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.03, 0.56), new THREE.MeshBasicMaterial({ color: 0x4ade80 }));
+            railTop.position.set(0, 0.072, -0.16); g3.add(railTop);
+            const scope = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.22, 12), lightArmor);
+            scope.rotation.x = Math.PI / 2; scope.position.set(0, 0.11, 0.02); g3.add(scope);
+            const barrel3 = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, 0.42, 10), lightArmor);
+            barrel3.rotation.x = Math.PI / 2; barrel3.position.set(0, 0.02, -0.52); g3.add(barrel3);
+            const mf3 = makeMuzzleFlash(0x4ade80, 1.0);
+            mf3.position.set(0, 0.02, -0.76); g3.add(mf3);
+            g3.visible = false;
+            viewmodelGroup.add(g3);
+            gunMeshes.push(g3);
+            muzzleFlashes.push(mf3);
+
+            // [4] BIG BOY GUN: oversized heavy sci-fi cannon with twin barrels & glowing magma/plasma core!
+            const g4 = new THREE.Group();
+            const hull4 = new THREE.Mesh(
+                new THREE.BoxGeometry(0.28, 0.26, 0.68),
+                new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.35, metalness: 0.7 })
+            );
+            hull4.position.set(-0.04, 0.02, -0.04);
+            g4.add(hull4);
+
+            const armorPlate4 = new THREE.Mesh(
+                new THREE.BoxGeometry(0.31, 0.1, 0.48),
+                new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.35, metalness: 0.35 })
+            );
+            armorPlate4.position.set(-0.04, 0.14, -0.06);
+            g4.add(armorPlate4);
+
+            // Glowing oversized plasma core on top
+            const core4 = new THREE.Mesh(
+                new THREE.OctahedronGeometry(0.095, 1),
+                new THREE.MeshBasicMaterial({ color: 0xfde047 })
+            );
+            core4.position.set(-0.04, 0.22, -0.04);
+            g4.add(core4);
+            g4.userData.core = core4;
+
+            // Twin heavy barrels
+            [-0.11, 0.03].forEach(ox => {
+                const heavyBarrel = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.058, 0.068, 0.48, 12),
+                    darkMetal
+                );
+                heavyBarrel.rotation.x = Math.PI / 2;
+                heavyBarrel.position.set(ox, 0.01, -0.52);
+                g4.add(heavyBarrel);
+
+                const ring = new THREE.Mesh(
+                    new THREE.TorusGeometry(0.064, 0.014, 8, 16),
+                    new THREE.MeshBasicMaterial({ color: 0xfb923c })
+                );
+                ring.position.set(ox, 0.01, -0.72);
+                g4.add(ring);
+            });
+
+            const mf4 = makeMuzzleFlash(0xf97316, 2.25);
+            mf4.position.set(-0.04, 0.01, -0.84);
+            g4.add(mf4);
+
+            g4.visible = false;
+            viewmodelGroup.add(g4);
+            gunMeshes.push(g4);
+            muzzleFlashes.push(mf4);
+        }
+
+        function selectWeapon(slotIndex) {
+            if (slotIndex < 0 || slotIndex >= game.weapons.length) return;
+            game.activeSlot = slotIndex;
+            const w = game.weapons[slotIndex];
+            w.reloading = false;
+            w.reloadTimer = 0;
+
+            gunMeshes.forEach((m, i) => {
+                m.visible = (i === slotIndex);
+            });
+
+            document.querySelectorAll('.weapon-slot').forEach((btn, i) => {
+                const active = i === slotIndex;
+                btn.classList.toggle('bg-amber-400', active);
+                btn.classList.toggle('text-stone-950', active);
+                btn.classList.toggle('bg-white/10', !active && i < 3);
+                btn.classList.toggle('text-emerald-100', !active && i < 3);
+            });
+
+            document.getElementById('hud-gun-name').textContent = w.name;
+            document.getElementById('hud-gun-tag').textContent = w.tag;
+            document.getElementById('stat-dmg').style.width = `${w.stats.dmg}%`;
+            document.getElementById('stat-rate').style.width = `${w.stats.rate}%`;
+            document.getElementById('stat-acc').style.width = `${w.stats.acc}%`;
+            updateAmmoHUD();
+        }
+
+        function updateAmmoHUD() {
+            const w = game.weapons[game.activeSlot];
+            document.getElementById('hud-ammo').innerHTML = `${w.ammo} <span class="text-xs text-emerald-300/70">/ ${w.magSize}</span>`;
+            document.getElementById('reload-banner').classList.toggle('hidden', !w.reloading);
+        }
+
+        function startReload() {
+            const w = game.weapons[game.activeSlot];
+            if (w.reloading || w.ammo >= w.magSize) return;
+            w.reloading = true;
+            w.reloadTimer = w.reloadTime;
+            AudioFX.playReload();
+            updateAmmoHUD();
+        }
+
+        // ---------- 6. STYLIZED ENEMY DRONE BOTS & WAVES ----------
+        function createEnemyBot(x, z, waveNum) {
+            const group = new THREE.Group();
+            const isHeavy = waveNum >= 2 && Math.random() < Math.min(0.45, 0.15 + waveNum * 0.06);
+            const scale = isHeavy ? 1.32 : 1.0;
+
+            const bodyMat = new THREE.MeshStandardMaterial({
+                color: isHeavy ? 0x7c2d12 : 0x334155,
+                roughness: 0.4,
+                metalness: 0.65
+            });
+            const visorMat = new THREE.MeshBasicMaterial({ color: isHeavy ? 0xfb7185 : 0xf43f5e });
+
+            const chassis = new THREE.Mesh(new THREE.OctahedronGeometry(0.95 * scale, 1), bodyMat);
+            chassis.castShadow = true;
+            group.add(chassis);
+
+            const visor = new THREE.Mesh(new THREE.BoxGeometry(0.9 * scale, 0.24 * scale, 0.55 * scale), visorMat);
+            visor.position.set(0, 0.12 * scale, 0.68 * scale);
+            group.add(visor);
+
+            // Hovering rotor/wing fins
+            const finGeo = new THREE.BoxGeometry(0.22 * scale, 0.65 * scale, 0.9 * scale);
+            const finL = new THREE.Mesh(finGeo, bodyMat);
+            finL.position.set(-1.15 * scale, 0, 0);
+            finL.castShadow = true;
+            const finR = finL.clone();
+            finR.position.set(1.15 * scale, 0, 0);
+            group.add(finL, finR);
+
+            // Floating health bar above bot
+            const hpBg = new THREE.Mesh(
+                new THREE.PlaneGeometry(1.5 * scale, 0.18),
+                new THREE.MeshBasicMaterial({ color: 0x090d16, side: THREE.DoubleSide })
+            );
+            hpBg.position.set(0, 1.55 * scale, 0);
+            group.add(hpBg);
+
+            const maxHp = (isHeavy ? 150 : 70) + (waveNum - 1) * 20;
+            const hpFill = new THREE.Mesh(
+                new THREE.PlaneGeometry(1.42 * scale, 0.12),
+                new THREE.MeshBasicMaterial({ color: isHeavy ? 0xf97316 : 0x4ade80, side: THREE.DoubleSide })
+            );
+            hpFill.position.set(0, 1.55 * scale, 0.01);
+            group.add(hpFill);
+
+            const baseY = getGroundHeight(x, z) + 2.0 * scale;
+            group.position.set(x, baseY, z);
+            scene.add(group);
+
+            enemies.push({
+                mesh: group,
+                chassis,
+                visor,
+                hpBg,
+                hpFill,
+                baseHpWidth: 1.42 * scale,
+                hp: maxHp,
+                maxHp,
+                isHeavy,
+                speed: (isHeavy ? 4.2 : 6.4) + Math.min(3.5, waveNum * 0.35),
+                attackCooldown: 1.4 + Math.random() * 1.4,
+                strafeDir: Math.random() < 0.5 ? 1 : -1,
+                bobOffset: Math.random() * Math.PI * 2,
+                hitFlash: 0
+            });
+        }
+
+        function spawnWave(waveNum) {
+            const count = 4 + waveNum * 2;
+            for (let i = 0; i < count; i++) {
+                const angle = (i / count) * Math.PI * 2 + Math.random() * 0.4;
+                const dist = 28 + Math.random() * 26;
+                const x = Math.cos(angle) * dist;
+                const z = Math.sin(angle) * dist;
+                createEnemyBot(x, z, waveNum);
+            }
+            document.getElementById('hud-wave').textContent = waveNum;
+            document.getElementById('hud-bots').textContent = enemies.length;
+
+            const ann = document.getElementById('wave-announcement');
+            document.getElementById('wave-announcement-title').textContent = `WAVE ${waveNum}`;
+            ann.style.opacity = '1';
+            setTimeout(() => { ann.style.opacity = '0'; }, 2200);
+        }
+
+        function spawnExplosion(pos, colorHex, count = 16, speedScale = 1) {
+            const geo = new THREE.OctahedronGeometry(0.22 * speedScale, 0);
+            const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+            for (let i = 0; i < count; i++) {
+                const p = new THREE.Mesh(geo, mat);
+                p.position.copy(pos);
+                const vel = new THREE.Vector3(
+                    (Math.random() - 0.5) * 14 * speedScale,
+                    Math.random() * 10 * speedScale + 2,
+                    (Math.random() - 0.5) * 14 * speedScale
+                );
+                scene.add(p);
+                particles.push({ mesh: p, vel, life: 0.55 + Math.random() * 0.35 });
+            }
+        }
+
+        // ---------- 7. SHOOTING & PROJECTILES ----------
+        function fireActiveWeapon() {
+            const w = game.weapons[game.activeSlot];
+            if (w.reloading || w.fireCooldown > 0) return;
+            if (w.ammo <= 0) {
+                startReload();
+                return;
+            }
+
+            w.ammo--;
+            w.fireCooldown = 1 / w.fireRate;
+            updateAmmoHUD();
+
+            game.player.recoilOffset = Math.min(0.42, game.player.recoilOffset + w.recoilKick);
+            game.player.recoilPitchKick = Math.min(0.14, game.player.recoilPitchKick + w.recoilPitch);
+            game.player.muzzleTimer = 0.065;
+
+            const flash = muzzleFlashes[game.activeSlot];
+            if (flash) {
+                flash.visible = true;
+                flash.rotation.z = Math.random() * Math.PI * 2;
+            }
+
+            AudioFX.playShot(w.id);
+
+            // Origin near gun muzzle in world space
+            const muzzleWorld = new THREE.Vector3();
+            if (flash) flash.getWorldPosition(muzzleWorld);
+            else camera.getWorldPosition(muzzleWorld);
+
+            const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion).normalize();
+            const up = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion).normalize();
+            const right = new THREE.Vector3().crossVectors(forward, up).normalize();
+
+            const effectiveSpread = game.player.zoomed ? w.spread * 0.35 : w.spread;
+
+            for (let p = 0; p < w.pellets; p++) {
+                const sx = (Math.random() - 0.5) * 2 * effectiveSpread;
+                const sy = (Math.random() - 0.5) * 2 * effectiveSpread;
+                const dir = forward.clone()
+                    .addScaledVector(right, sx)
+                    .addScaledVector(up, sy)
+                    .normalize();
+
+                const projRadius = w.id === 'bigboy' ? 0.34 : (w.id === 'rail' ? 0.1 : 0.14);
+                const projMesh = new THREE.Mesh(
+                    new THREE.SphereGeometry(projRadius, 10, 10),
+                    new THREE.MeshBasicMaterial({ color: w.color })
+                );
+                projMesh.position.copy(muzzleWorld);
+                projMesh.lookAt(muzzleWorld.clone().add(dir));
+                projMesh.scale.z = w.id === 'rail' ? 3.2 : (w.id === 'bigboy' ? 1.4 : 1.9);
+                scene.add(projMesh);
+
+                playerProjectiles.push({
+                    mesh: projMesh,
+                    vel: dir.multiplyScalar(w.projectileSpeed),
+                    damage: w.damage,
+                    splashRadius: w.splashRadius,
+                    color: w.color,
+                    life: 2.2
+                });
+            }
+
+            if (w.ammo === 0) {
+                startReload();
+            }
+        }
+
+        function damageEnemy(enemy, amount, hitPos) {
+            if (enemy.hp <= 0) return;
+            enemy.hp -= amount;
+            enemy.hitFlash = 0.1;
+            enemy.visor.material.color.setHex(0xffffff);
+
+            game.hitmarkerTimer = 0.12;
+            const ratio = Math.max(0, enemy.hp / enemy.maxHp);
+            enemy.hpFill.scale.x = Math.max(0.001, ratio);
+            enemy.hpFill.position.x = -(1 - ratio) * (enemy.baseHpWidth * 0.5);
+
+            if (enemy.hp <= 0) {
+                AudioFX.playHit(true);
+                spawnExplosion(enemy.mesh.position, enemy.isHeavy ? 0xf97316 : 0xf43f5e, enemy.isHeavy ? 26 : 16, enemy.isHeavy ? 1.35 : 1);
+                scene.remove(enemy.mesh);
+                const idx = enemies.indexOf(enemy);
+                if (idx !== -1) enemies.splice(idx, 1);
+
+                game.kills++;
+                game.score += enemy.isHeavy ? 250 : 100;
+                if (game.score > bestScore) {
+                    bestScore = game.score;
+                    localStorage.setItem(STORAGE_KEY, bestScore);
+                }
+                updateScoreHUD();
+                document.getElementById('hud-bots').textContent = enemies.length;
+            } else {
+                AudioFX.playHit(false);
+                spawnExplosion(hitPos, 0xfde047, 5, 0.6);
+            }
+        }
+
+        function damagePlayer(amount) {
+            if (game.mode !== 'playing') return;
+            game.player.shieldRegenDelay = 3.5;
+            game.damageFlashTimer = 0.25;
+            AudioFX.playPlayerHurt();
+
+            let rem = amount;
+            if (game.player.shield > 0) {
+                const absorbed = Math.min(game.player.shield, rem);
+                game.player.shield -= absorbed;
+                rem -= absorbed;
+            }
+            if (rem > 0) {
+                game.player.hp = Math.max(0, game.player.hp - rem);
+            }
+            updateVitalsHUD();
+
+            if (game.player.hp <= 0) {
+                triggerGameOver();
+            }
+        }
+
+        // ---------- 8. SIMULATION & LOOP ----------
+        function updatePlayer(dt) {
+            const p = game.player;
+
+            // Cooldowns & reloads
+            for (const w of game.weapons) {
+                if (w.fireCooldown > 0) w.fireCooldown = Math.max(0, w.fireCooldown - dt);
+                if (w.reloading) {
+                    w.reloadTimer -= dt;
+                    if (w.reloadTimer <= 0) {
+                        w.reloading = false;
+                        w.ammo = w.magSize;
+                        updateAmmoHUD();
+                    }
+                }
+            }
+
+            if (keys.fire) {
+                fireActiveWeapon();
+            }
+
+            // Shield & stamina regen
+            if (p.shieldRegenDelay > 0) {
+                p.shieldRegenDelay = Math.max(0, p.shieldRegenDelay - dt);
+            } else if (p.shield < p.maxShield) {
+                p.shield = Math.min(p.maxShield, p.shield + 9 * dt);
+            }
+
+            const moveForwardInput = (keys.forward ? 1 : 0) - (keys.backward ? 1 : 0) - game.joystickMoveY;
+            const moveRightInput = (keys.right ? 1 : 0) - (keys.left ? 1 : 0) + game.joystickMoveX;
+            const moveForward = Math.max(-1, Math.min(1, moveForwardInput));
+            const moveRight = Math.max(-1, Math.min(1, moveRightInput));
+            const analogMag = Math.min(1, Math.hypot(moveRight, moveForward));
+            const moving = analogMag > 0.08;
+
+            const wantsSprint = keys.sprint && moving && p.grounded && !p.zoomed && p.stamina > 3;
+            p.sprinting = wantsSprint;
+            if (p.sprinting) {
+                p.stamina = Math.max(0, p.stamina - 28 * dt);
+            } else {
+                p.stamina = Math.min(100, p.stamina + 19 * dt);
+            }
+
+            const fwdVec = new THREE.Vector3(-Math.sin(p.yaw), 0, -Math.cos(p.yaw));
+            const rightVec = new THREE.Vector3(Math.cos(p.yaw), 0, -Math.sin(p.yaw));
+            const wishDir = new THREE.Vector3()
+                .addScaledVector(fwdVec, moveForward)
+                .addScaledVector(rightVec, moveRight);
+            if (wishDir.lengthSq() > 1) wishDir.normalize();
+            wishDir.multiplyScalar(analogMag);
+
+            const speed = p.sprinting ? SPRINT_SPEED : (p.zoomed ? WALK_SPEED * 0.65 : WALK_SPEED);
+            const accel = p.grounded ? 14 : 5.5;
+            p.vel.x += (wishDir.x * speed - p.vel.x) * Math.min(1, accel * dt);
+            p.vel.z += (wishDir.z * speed - p.vel.z) * Math.min(1, accel * dt);
+
+            if (keys.jump && p.grounded) {
+                p.vel.y = JUMP_VEL;
+                p.grounded = false;
+            }
+            p.vel.y += GRAVITY * dt;
+
+            p.pos.addScaledVector(p.vel, dt);
+
+            // Cylinder obstacle push-out
+            const playerRadius = 0.65;
+            for (const c of cylinderObstacles) {
+                const dx = p.pos.x - c.x;
+                const dz = p.pos.z - c.z;
+                const dist = Math.hypot(dx, dz);
+                const minDist = playerRadius + c.radius;
+                if (dist < minDist) {
+                    const nx = dist > 0.0001 ? dx / dist : 1;
+                    const nz = dist > 0.0001 ? dz / dist : 0;
+                    p.pos.x = c.x + nx * minDist;
+                    p.pos.z = c.z + nz * minDist;
+                }
+            }
+
+            // Box crate collision
+            for (const b of boxObstacles) {
+                if (p.pos.y - 0.2 < b.height) {
+                    const cx = Math.max(b.minX, Math.min(p.pos.x, b.maxX));
+                    const cz = Math.max(b.minZ, Math.min(p.pos.z, b.maxZ));
+                    const dx = p.pos.x - cx;
+                    const dz = p.pos.z - cz;
+                    const d2 = dx * dx + dz * dz;
+                    if (d2 < playerRadius * playerRadius) {
+                        const d = Math.sqrt(d2) || 0.001;
+                        const push = playerRadius - d;
+                        p.pos.x += (dx / d) * push;
+                        p.pos.z += (dz / d) * push;
+                    }
+                }
+            }
+
+            // Arena outer boundary
+            const radial = Math.hypot(p.pos.x, p.pos.z);
+            if (radial > ARENA_RADIUS - 2) {
+                const s = (ARENA_RADIUS - 2) / radial;
+                p.pos.x *= s;
+                p.pos.z *= s;
+            }
+
+            // Ground floor
+            const groundY = getGroundHeight(p.pos.x, p.pos.z);
+            if (p.pos.y <= groundY) {
+                p.pos.y = groundY;
+                p.vel.y = 0;
+                p.grounded = true;
+            } else if (p.pos.y > groundY + 0.05) {
+                p.grounded = false;
+            }
+
+            // Camera rotation + recoil recovery + zoom FOV
+            const targetFov = p.zoomed ? 42 : (p.sprinting ? 82 : 75);
+            if (Math.abs(camera.fov - targetFov) > 0.05) {
+                camera.fov += (targetFov - camera.fov) * Math.min(1, 14 * dt);
+                camera.updateProjectionMatrix();
+            }
+
+            const horizSpeed = Math.hypot(p.vel.x, p.vel.z);
+            if (p.grounded && horizSpeed > 0.8) {
+                p.bobPhase += dt * horizSpeed * 1.1;
+            } else {
+                p.bobPhase *= 0.92;
+            }
+
+            const bobY = Math.sin(p.bobPhase * 2) * 0.045;
+            const bobX = Math.cos(p.bobPhase) * 0.035;
+
+            camera.position.set(p.pos.x + bobX, p.pos.y + EYE_HEIGHT + bobY, p.pos.z);
+            camera.rotation.y = p.yaw;
+            camera.rotation.x = Math.max(-1.42, Math.min(1.42, p.pitch + p.recoilPitchKick));
+
+            p.recoilOffset = Math.max(0, p.recoilOffset - 1.45 * dt);
+            p.recoilPitchKick = Math.max(0, p.recoilPitchKick - 0.35 * dt);
+
+            if (p.muzzleTimer > 0) {
+                p.muzzleTimer -= dt;
+                if (p.muzzleTimer <= 0) {
+                    muzzleFlashes.forEach(m => { m.visible = false; });
+                }
+            }
+
+            // Viewmodel sway & recoil
+            const zoomShiftX = p.zoomed ? -0.32 : 0.32;
+            const zoomShiftY = p.zoomed ? -0.18 : -0.28;
+            const zoomShiftZ = p.zoomed ? -0.42 : -0.52;
+            viewmodelGroup.position.x += (zoomShiftX + bobX * 0.6 - viewmodelGroup.position.x) * Math.min(1, 16 * dt);
+            viewmodelGroup.position.y += (zoomShiftY + bobY * 0.6 - viewmodelGroup.position.y) * Math.min(1, 16 * dt);
+            viewmodelGroup.position.z += (zoomShiftZ + p.recoilOffset - viewmodelGroup.position.z) * Math.min(1, 18 * dt);
+            viewmodelGroup.rotation.x = p.recoilOffset * 0.65;
+
+            // Spin Big Boy Gun core
+            const bigBoyGroup = gunMeshes[3];
+            if (bigBoyGroup && bigBoyGroup.userData.core) {
+                bigBoyGroup.userData.core.rotation.y += 3.2 * dt;
+                bigBoyGroup.userData.core.rotation.x += 1.9 * dt;
+            }
+
+            // Crosshair & hitmarker feedback
+            const spreadPx = Math.round((horizSpeed * 1.1) + (p.recoilOffset * 48) + (game.activeSlot === 1 ? 10 : 0));
+            document.getElementById('ch-top').style.transform = `translateY(${-spreadPx * 0.35}px)`;
+            document.getElementById('ch-bottom').style.transform = `translateY(${spreadPx * 0.35}px)`;
+            document.getElementById('ch-left').style.transform = `translateX(${-spreadPx * 0.35}px)`;
+            document.getElementById('ch-right').style.transform = `translateX(${spreadPx * 0.35}px)`;
+
+            if (game.hitmarkerTimer > 0) {
+                game.hitmarkerTimer = Math.max(0, game.hitmarkerTimer - dt);
+                const hm = document.getElementById('hitmarker');
+                hm.style.opacity = game.hitmarkerTimer > 0 ? '1' : '0';
+                hm.style.transform = game.hitmarkerTimer > 0 ? 'scale(1)' : 'scale(0.75)';
+            }
+
+            if (game.damageFlashTimer > 0) {
+                game.damageFlashTimer = Math.max(0, game.damageFlashTimer - dt);
+                document.getElementById('damage-flash').style.opacity = String(game.damageFlashTimer * 3.2);
+            }
+
+            updateVitalsHUD();
+        }
+
+        function updateEnemies(dt, elapsed) {
+            const pPos = game.player.pos;
+
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                const e = enemies[i];
+                const toPlayer = new THREE.Vector3(pPos.x - e.mesh.position.x, 0, pPos.z - e.mesh.position.z);
+                const dist = toPlayer.length() || 0.001;
+                const dirX = toPlayer.x / dist;
+                const dirZ = toPlayer.z / dist;
+
+                // Strafe & advance toward player
+                const strafeX = -dirZ * e.strafeDir;
+                const strafeZ = dirX * e.strafeDir;
+                const approach = dist > 11 ? 1 : -0.15;
+
+                e.mesh.position.x += (dirX * e.speed * approach + strafeX * e.speed * 0.48) * dt;
+                e.mesh.position.z += (dirZ * e.speed * approach + strafeZ * e.speed * 0.48) * dt;
+
+                // Avoid tree trunks
+                for (const c of cylinderObstacles) {
+                    const dx = e.mesh.position.x - c.x;
+                    const dz = e.mesh.position.z - c.z;
+                    const d = Math.hypot(dx, dz);
+                    const minR = c.radius + 1.2;
+                    if (d < minR) {
+                        e.mesh.position.x = c.x + (dx / (d || 1)) * minR;
+                        e.mesh.position.z = c.z + (dz / (d || 1)) * minR;
+                    }
+                }
+
+                const hoverY = getGroundHeight(e.mesh.position.x, e.mesh.position.z) + (e.isHeavy ? 2.55 : 2.0) + Math.sin(elapsed * 3.2 + e.bobOffset) * 0.28;
+                e.mesh.position.y += (hoverY - e.mesh.position.y) * Math.min(1, 8 * dt);
+
+                e.mesh.lookAt(pPos.x, e.mesh.position.y, pPos.z);
+                e.chassis.rotation.y += 1.4 * dt;
+                e.hpBg.lookAt(camera.position);
+                e.hpFill.lookAt(camera.position);
+
+                if (e.hitFlash > 0) {
+                    e.hitFlash -= dt;
+                    if (e.hitFlash <= 0) {
+                        e.visor.material.color.setHex(e.isHeavy ? 0xfb7185 : 0xf43f5e);
+                    }
+                }
+
+                // Telegraph & fire plasma orb at player
+                e.attackCooldown -= dt;
+                if (e.attackCooldown < 0.35 && e.attackCooldown > 0) {
+                    e.visor.scale.setScalar(1.35);
+                } else {
+                    e.visor.scale.setScalar(1);
+                }
+
+                if (e.attackCooldown <= 0 && dist < 56) {
+                    e.attackCooldown = e.isHeavy ? 2.4 : 1.95;
+                    const origin = e.mesh.position.clone();
+                    const aimTarget = new THREE.Vector3(pPos.x, pPos.y + EYE_HEIGHT - 0.15, pPos.z);
+                    const shotDir = aimTarget.sub(origin).normalize();
+
+                    const orb = new THREE.Mesh(
+                        new THREE.SphereGeometry(e.isHeavy ? 0.34 : 0.24, 10, 10),
+                        new THREE.MeshBasicMaterial({ color: e.isHeavy ? 0xfb923c : 0xf43f5e })
+                    );
+                    orb.position.copy(origin);
+                    scene.add(orb);
+
+                    enemyProjectiles.push({
+                        mesh: orb,
+                        vel: shotDir.multiplyScalar(e.isHeavy ? 23 : 20),
+                        damage: e.isHeavy ? 18 : 11,
+                        life: 3.5
+                    });
+                }
+            }
+
+            // Spawn next wave when clearing is empty
+            if (enemies.length === 0) {
+                game.waveClearTimer += dt;
+                if (game.waveClearTimer >= 1.4) {
+                    game.waveClearTimer = 0;
+                    game.wave++;
+                    spawnWave(game.wave);
+                }
+            }
+        }
+
+        function updateProjectiles(dt) {
+            // Player shots
+            for (let i = playerProjectiles.length - 1; i >= 0; i--) {
+                const proj = playerProjectiles[i];
+                proj.life -= dt;
+                proj.mesh.position.addScaledVector(proj.vel, dt);
+
+                let hitSomething = false;
+                const hitPoint = proj.mesh.position.clone();
+
+                for (let j = enemies.length - 1; j >= 0; j--) {
+                    const en = enemies[j];
+                    const hitRadius = en.isHeavy ? 1.65 : 1.25;
+                    if (proj.mesh.position.distanceTo(en.mesh.position) <= hitRadius) {
+                        hitSomething = true;
+                        damageEnemy(en, proj.damage, hitPoint);
+                        break;
+                    }
+                }
+
+                // Ground / tree hit check
+                if (!hitSomething && proj.mesh.position.y <= getGroundHeight(proj.mesh.position.x, proj.mesh.position.z)) {
+                    hitSomething = true;
+                }
+
+                if (hitSomething) {
+                    // Big Boy Gun explosive splash shockwave!
+                    if (proj.splashRadius > 0) {
+                        spawnExplosion(hitPoint, 0xf97316, 22, 1.3);
+                        spawnExplosion(hitPoint, 0xfde047, 10, 0.9);
+                        for (let k = enemies.length - 1; k >= 0; k--) {
+                            const target = enemies[k];
+                            const d = target.mesh.position.distanceTo(hitPoint);
+                            if (d <= proj.splashRadius) {
+                                const falloff = 1 - (d / proj.splashRadius) * 0.55;
+                                damageEnemy(target, Math.round(proj.damage * falloff), target.mesh.position);
+                            }
+                        }
+                    } else {
+                        spawnExplosion(hitPoint, proj.color, 5, 0.55);
+                    }
+                }
+
+                if (hitSomething || proj.life <= 0) {
+                    scene.remove(proj.mesh);
+                    playerProjectiles.splice(i, 1);
+                }
+            }
+
+            // Enemy orbs
+            for (let i = enemyProjectiles.length - 1; i >= 0; i--) {
+                const ep = enemyProjectiles[i];
+                ep.life -= dt;
+                ep.mesh.position.addScaledVector(ep.vel, dt);
+
+                const playerCenter = new THREE.Vector3(game.player.pos.x, game.player.pos.y + 1.0, game.player.pos.z);
+                if (ep.mesh.position.distanceTo(playerCenter) < 1.15) {
+                    damagePlayer(ep.damage);
+                    spawnExplosion(ep.mesh.position, 0xf43f5e, 7, 0.6);
+                    scene.remove(ep.mesh);
+                    enemyProjectiles.splice(i, 1);
+                    continue;
+                }
+
+                if (ep.life <= 0 || ep.mesh.position.y <= getGroundHeight(ep.mesh.position.x, ep.mesh.position.z)) {
+                    scene.remove(ep.mesh);
+                    enemyProjectiles.splice(i, 1);
+                }
+            }
+
+            // Impact / explosion particles
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const pt = particles[i];
+                pt.life -= dt;
+                pt.vel.y -= 18 * dt;
+                pt.mesh.position.addScaledVector(pt.vel, dt);
+                pt.mesh.scale.setScalar(Math.max(0.01, pt.life * 1.4));
+                if (pt.life <= 0) {
+                    scene.remove(pt.mesh);
+                    particles.splice(i, 1);
+                }
+            }
+        }
+
+        // ---------- 9. HUD & GAME FLOW ----------
+        function updateVitalsHUD() {
+            const p = game.player;
+            document.getElementById('hud-hp-text').textContent = `${Math.ceil(p.hp)} / ${p.maxHp}`;
+            document.getElementById('hud-hp-bar').style.width = `${(p.hp / p.maxHp) * 100}%`;
+
+            document.getElementById('hud-shield-text').textContent = `${Math.ceil(p.shield)} / ${p.maxShield}`;
+            document.getElementById('hud-shield-bar').style.width = `${(p.shield / p.maxShield) * 100}%`;
+
+            document.getElementById('hud-stamina-text').textContent = `${Math.round(p.stamina)}%`;
+            document.getElementById('hud-stamina-bar').style.width = `${p.stamina}%`;
+        }
+
+        function updateScoreHUD() {
+            document.getElementById('hud-score').textContent = game.score;
+            document.getElementById('hud-best').textContent = bestScore;
+            document.getElementById('overlay-best').textContent = bestScore;
+            document.getElementById('nav-best').textContent = bestScore;
+            document.getElementById('hero-best').textContent = bestScore;
+        }
+
+        function clearEntities() {
+            enemies.forEach(e => scene.remove(e.mesh));
+            enemies.length = 0;
+            playerProjectiles.forEach(p => scene.remove(p.mesh));
+            playerProjectiles.length = 0;
+            enemyProjectiles.forEach(p => scene.remove(p.mesh));
+            enemyProjectiles.length = 0;
+            particles.forEach(pt => scene.remove(pt.mesh));
+            particles.length = 0;
+        }
+
+        function resetGame() {
+            clearEntities();
+            game.score = 0;
+            game.wave = 1;
+            game.kills = 0;
+            game.waveClearTimer = 0;
+            game.joystickTouchId = null;
+            game.joystickMoveX = 0;
+            game.joystickMoveY = 0;
+            game.lookTouchId = null;
+            const knob = document.getElementById('joystick-knob');
+            if (knob) knob.style.transform = 'translate(0px, 0px)';
+
+            game.player.pos.set(0, getGroundHeight(0, 14), 14);
+            game.player.vel.set(0, 0, 0);
+            game.player.yaw = 0;
+            game.player.pitch = 0;
+            game.player.hp = game.player.maxHp;
+            game.player.shield = game.player.maxShield;
+            game.player.stamina = 100;
+            game.player.zoomed = false;
+            document.getElementById('scope-overlay').style.opacity = '0';
+
+            game.weapons.forEach(w => {
+                w.ammo = w.magSize;
+                w.reloading = false;
+                w.reloadTimer = 0;
+                w.fireCooldown = 0;
+            });
+            selectWeapon(0);
+            updateScoreHUD();
+            updateVitalsHUD();
+            spawnWave(1);
+        }
+
+        function startOrResumeGame(freshStart = false) {
+            AudioFX.ensure();
+            if (freshStart || game.mode === 'gameover') {
+                resetGame();
+            }
+            game.mode = 'playing';
+            document.getElementById('overlay').classList.add('hidden');
+            document.getElementById('hud').style.opacity = '1';
+            document.getElementById('crosshair-wrap').style.opacity = '1';
+
+            try {
+                if (canvas.requestPointerLock) {
+                    const res = canvas.requestPointerLock();
+                    if (res && typeof res.catch === 'function') res.catch(() => {});
+                }
+            } catch (_) {}
+        }
+
+        function pauseGame() {
+            if (game.mode !== 'playing') return;
+            game.mode = 'paused';
+            keys.fire = false;
+            game.joystickTouchId = null;
+            game.joystickMoveX = 0;
+            game.joystickMoveY = 0;
+            game.lookTouchId = null;
+            const knob = document.getElementById('joystick-knob');
+            if (knob) knob.style.transform = 'translate(0px, 0px)';
+            setZoomState(false);
+            document.getElementById('gameover-stats').classList.add('hidden');
+            document.getElementById('gameover-stats').classList.remove('grid');
+            document.getElementById('overlay-title').textContent = 'GAME PAUSED';
+            document.getElementById('overlay-desc').textContent = 'Take a breather under the pines or jump right back into the action.';
+            document.getElementById('btn-start').textContent = 'RESUME MISSION';
+            document.getElementById('overlay').classList.remove('hidden');
+
+            try {
+                if (document.pointerLockElement && document.exitPointerLock) {
+                    document.exitPointerLock();
+                }
+            } catch (_) {}
+        }
+
+        function triggerGameOver() {
+            game.mode = 'gameover';
+            keys.fire = false;
+            game.joystickTouchId = null;
+            game.joystickMoveX = 0;
+            game.joystickMoveY = 0;
+            game.lookTouchId = null;
+            const knob = document.getElementById('joystick-knob');
+            if (knob) knob.style.transform = 'translate(0px, 0px)';
+            setZoomState(false);
+
+            const stats = document.getElementById('gameover-stats');
+            stats.classList.remove('hidden');
+            stats.classList.add('grid');
+            document.getElementById('final-score').textContent = game.score;
+            document.getElementById('final-wave').textContent = game.wave;
+            document.getElementById('final-kills').textContent = game.kills;
+            document.getElementById('overlay-best').textContent = bestScore;
+            document.getElementById('overlay-title').textContent = 'SHIELD DEPLETED';
+            document.getElementById('overlay-desc').textContent = 'The forest patrol overwhelmed your suit. Gear up and drop back in!';
+            document.getElementById('btn-start').textContent = 'PLAY AGAIN';
+            document.getElementById('overlay').classList.remove('hidden');
+
+            try {
+                if (document.pointerLockElement && document.exitPointerLock) {
+                    document.exitPointerLock();
+                }
+            } catch (_) {}
+        }
+
+        function setZoomState(zoomed) {
+            game.player.zoomed = zoomed;
+            document.getElementById('scope-overlay').style.opacity = zoomed ? '1' : '0';
+            const zoomBtn = document.getElementById('touch-zoom');
+            if (zoomBtn) {
+                zoomBtn.classList.toggle('is-active', zoomed);
+                zoomBtn.classList.toggle('border-cyan-300', zoomed);
+                zoomBtn.classList.toggle('bg-cyan-500/30', zoomed);
+            }
+        }
+
+        function updateLookPill() {
+            const dot = document.getElementById('look-dot');
+            const txt = document.getElementById('look-mode-text');
+            if (game.pointerLocked) {
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                txt.textContent = 'Mouse Locked (ESC to unlock)';
+            } else if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                txt.textContent = 'Touch Stick + Drag Right to Aim';
+            } else {
+                dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+                txt.textContent = 'Click to Lock • Drag to Look';
+            }
+        }
+
+        // ---------- 10. EVENT LISTENERS (KEYBOARD, MOUSE, TOUCH, UI) ----------
+        function bindEvents() {
+            const launchArena = () => {
+                const stage = document.getElementById('play-arena');
+                if (stage) stage.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                startOrResumeGame(game.mode === 'menu' || game.mode === 'gameover');
+            };
+
+            document.getElementById('btn-start').addEventListener('click', () => {
+                startOrResumeGame(game.mode === 'menu' || game.mode === 'gameover');
+            });
+            document.getElementById('hero-deploy-btn').addEventListener('click', launchArena);
+            document.getElementById('nav-play-btn').addEventListener('click', (e) => {
+                e.preventDefault();
+                launchArena();
+            });
+
+            const stageEl = document.getElementById('game-stage');
+            const fsBtn = document.getElementById('btn-fullscreen');
+            fsBtn.addEventListener('click', async () => {
+                try {
+                    if (!document.fullscreenElement && stageEl.requestFullscreen) {
+                        await stageEl.requestFullscreen();
+                    } else if (document.fullscreenElement && document.exitFullscreen) {
+                        await document.exitFullscreen();
+                    }
+                } catch (_) {}
+            });
+
+            function showToast(msg) {
+                const toast = document.getElementById('share-toast');
+                toast.textContent = msg;
+                toast.style.opacity = '1';
+                clearTimeout(showToast._timer);
+                showToast._timer = setTimeout(() => {
+                    toast.style.opacity = '0';
+                }, 2200);
+            }
+
+            document.getElementById('btn-share-score').addEventListener('click', () => {
+                const shareText = `I scored ${bestScore} in BIG BOY GUN! Try to beat my high score in the 3D Forest Arena.`;
+                let copied = false;
+                try {
+                    const helper = document.createElement('textarea');
+                    helper.value = shareText;
+                    helper.setAttribute('readonly', '');
+                    helper.style.position = 'fixed';
+                    helper.style.opacity = '0';
+                    document.body.appendChild(helper);
+                    helper.select();
+                    copied = document.execCommand('copy');
+                    document.body.removeChild(helper);
+                } catch (_) {}
+                showToast(copied ? `Copied: "${shareText}"` : shareText);
+            });
+
+            document.getElementById('btn-copy-link').addEventListener('click', () => {
+                const savedUrl = document.getElementById('custom-live-url')?.value.trim();
+                const pageUrl = savedUrl || window.location.href;
+                let copied = false;
+                try {
+                    const helper = document.createElement('textarea');
+                    helper.value = pageUrl;
+                    helper.setAttribute('readonly', '');
+                    helper.style.position = 'fixed';
+                    helper.style.opacity = '0';
+                    document.body.appendChild(helper);
+                    helper.select();
+                    copied = document.execCommand('copy');
+                    document.body.removeChild(helper);
+                } catch (_) {}
+                showToast(copied ? `Copied link: ${pageUrl}` : pageUrl);
+            });
+
+            const invitePanel = document.getElementById('friend-link-panel');
+            const customUrlInput = document.getElementById('custom-live-url');
+            const SAVED_URL_KEY = 'big_boy_gun_live_url_v1';
+            if (customUrlInput) {
+                const stored = localStorage.getItem(SAVED_URL_KEY);
+                if (stored) customUrlInput.value = stored;
+                customUrlInput.addEventListener('input', () => {
+                    localStorage.setItem(SAVED_URL_KEY, customUrlInput.value.trim());
+                });
+            }
+
+            document.getElementById('btn-friend-invite').addEventListener('click', () => {
+                invitePanel.classList.toggle('hidden');
+            });
+            document.getElementById('btn-close-invite').addEventListener('click', () => {
+                invitePanel.classList.add('hidden');
+            });
+            document.getElementById('btn-copy-invite-msg').addEventListener('click', () => {
+                const targetUrl = (customUrlInput?.value.trim()) || window.location.href;
+                const inviteText = `Play BIG BOY GUN on mobile or PC (${targetUrl}) — my high score is ${bestScore}!`;
+                let copied = false;
+                try {
+                    const helper = document.createElement('textarea');
+                    helper.value = inviteText;
+                    helper.setAttribute('readonly', '');
+                    helper.style.position = 'fixed';
+                    helper.style.opacity = '0';
+                    document.body.appendChild(helper);
+                    helper.select();
+                    copied = document.execCommand('copy');
+                    document.body.removeChild(helper);
+                } catch (_) {}
+                showToast(copied ? 'Copied invite message for your friend!' : inviteText);
+            });
+
+            document.getElementById('btn-pause').addEventListener('click', pauseGame);
+            document.getElementById('btn-touch-toggle').addEventListener('click', () => {
+                const isCoarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+                if (isCoarse) {
+                    document.body.classList.toggle('hide-touch-controls');
+                    document.body.classList.remove('force-touch-controls');
+                } else {
+                    document.body.classList.toggle('force-touch-controls');
+                    document.body.classList.remove('hide-touch-controls');
+                }
+            });
+            document.getElementById('btn-mute').addEventListener('click', () => {
+                AudioFX.muted = !AudioFX.muted;
+                document.getElementById('mute-icon').textContent = AudioFX.muted ? '🔇' : '🔊';
+            });
+
+            document.querySelectorAll('.weapon-slot').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    AudioFX.ensure();
+                    const idx = parseInt(btn.dataset.slot, 10);
+                    selectWeapon(idx);
+                });
+            });
+
+            // Mobile Left Virtual Joystick
+            const joyZone = document.getElementById('joystick-zone');
+            const joyKnob = document.getElementById('joystick-knob');
+            const maxJoyRadius = 36;
+
+            function updateJoystickFromClient(clientX, clientY) {
+                const rect = joyZone.getBoundingClientRect();
+                const cx = rect.left + rect.width * 0.5;
+                const cy = rect.top + rect.height * 0.5;
+                let dx = clientX - cx;
+                let dy = clientY - cy;
+                const dist = Math.hypot(dx, dy);
+                if (dist > maxJoyRadius) {
+                    dx = (dx / dist) * maxJoyRadius;
+                    dy = (dy / dist) * maxJoyRadius;
+                }
+                joyKnob.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+                game.joystickMoveX = dx / maxJoyRadius;
+                game.joystickMoveY = dy / maxJoyRadius;
+            }
+
+            function resetJoystick() {
+                game.joystickTouchId = null;
+                game.joystickMoveX = 0;
+                game.joystickMoveY = 0;
+                joyKnob.style.transform = 'translate(0px, 0px)';
+            }
+
+            function resizeRendererToStage() {
+                const rect = stageEl.getBoundingClientRect();
+                const w = Math.max(1, Math.floor(rect.width));
+                const h = Math.max(1, Math.floor(rect.height));
+                camera.aspect = w / h;
+                camera.updateProjectionMatrix();
+                renderer.setSize(w, h);
+            }
+
+            window.addEventListener('resize', resizeRendererToStage);
+            document.addEventListener('fullscreenchange', () => {
+                fsBtn.textContent = document.fullscreenElement ? '🗗 Exit Fullscreen' : '⛶ Fullscreen Stage';
+                resizeRendererToStage();
+            });
+            resizeRendererToStage();
+
+            joyZone.addEventListener('touchstart', (e) => {
+                if (game.mode !== 'playing') return;
+                e.preventDefault();
+                e.stopPropagation();
+                AudioFX.ensure();
+                const t = e.changedTouches[0];
+                if (!t) return;
+                game.joystickTouchId = t.identifier;
+                updateJoystickFromClient(t.clientX, t.clientY);
+            }, { passive: false });
+
+            joyZone.addEventListener('touchmove', (e) => {
+                if (game.mode !== 'playing' || game.joystickTouchId === null) return;
+                e.preventDefault();
+                e.stopPropagation();
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    const t = e.changedTouches[i];
+                    if (t.identifier === game.joystickTouchId) {
+                        updateJoystickFromClient(t.clientX, t.clientY);
+                        break;
+                    }
+                }
+            }, { passive: false });
+
+            function handleJoystickEnd(e) {
+                if (game.joystickTouchId === null) return;
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    if (e.changedTouches[i].identifier === game.joystickTouchId) {
+                        resetJoystick();
+                        break;
+                    }
+                }
+            }
+            joyZone.addEventListener('touchend', handleJoystickEnd, { passive: false });
+            joyZone.addEventListener('touchcancel', handleJoystickEnd, { passive: false });
+
+            // Mobile Dedicated Action Buttons: FIRE, ZOOM, JUMP, RELOAD
+            const touchFire = document.getElementById('touch-fire');
+            touchFire.addEventListener('touchstart', (e) => {
+                if (game.mode !== 'playing') return;
+                e.preventDefault();
+                e.stopPropagation();
+                AudioFX.ensure();
+                keys.fire = true;
+                touchFire.classList.add('is-active');
+                fireActiveWeapon();
+            }, { passive: false });
+            const releaseTouchFire = (e) => {
+                e.preventDefault();
+                keys.fire = false;
+                touchFire.classList.remove('is-active');
+            };
+            touchFire.addEventListener('touchend', releaseTouchFire, { passive: false });
+            touchFire.addEventListener('touchcancel', releaseTouchFire, { passive: false });
+
+            const touchJump = document.getElementById('touch-jump');
+            touchJump.addEventListener('touchstart', (e) => {
+                if (game.mode !== 'playing') return;
+                e.preventDefault();
+                e.stopPropagation();
+                AudioFX.ensure();
+                keys.jump = true;
+                touchJump.classList.add('is-active');
+            }, { passive: false });
+            const releaseTouchJump = (e) => {
+                e.preventDefault();
+                keys.jump = false;
+                touchJump.classList.remove('is-active');
+            };
+            touchJump.addEventListener('touchend', releaseTouchJump, { passive: false });
+            touchJump.addEventListener('touchcancel', releaseTouchJump, { passive: false });
+
+            const touchZoom = document.getElementById('touch-zoom');
+            touchZoom.addEventListener('touchstart', (e) => {
+                if (game.mode !== 'playing') return;
+                e.preventDefault();
+                e.stopPropagation();
+                AudioFX.ensure();
+                setZoomState(!game.player.zoomed);
+            }, { passive: false });
+
+            const touchReload = document.getElementById('touch-reload');
+            touchReload.addEventListener('touchstart', (e) => {
+                if (game.mode !== 'playing') return;
+                e.preventDefault();
+                e.stopPropagation();
+                AudioFX.ensure();
+                touchReload.classList.add('is-active');
+                startReload();
+                setTimeout(() => touchReload.classList.remove('is-active'), 140);
+            }, { passive: false });
+
+            // Touch-drag right side of screen (or any non-joystick touch) to aim camera
+            window.addEventListener('touchstart', (e) => {
+                if (game.mode !== 'playing') return;
+                AudioFX.ensure();
+                if (game.lookTouchId !== null) return;
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    const t = e.changedTouches[i];
+                    if (t.identifier === game.joystickTouchId) continue;
+                    const targetEl = t.target instanceof Element ? t.target : null;
+                    if (targetEl && (targetEl.closest('#joystick-zone') || targetEl.closest('.touch-btn') || targetEl.closest('button'))) {
+                        continue;
+                    }
+                    // Prefer right side of screen or any non-joystick touch
+                    if (t.clientX >= window.innerWidth * 0.25 || game.joystickTouchId === null) {
+                        game.lookTouchId = t.identifier;
+                        game.lastLookTouchX = t.clientX;
+                        game.lastLookTouchY = t.clientY;
+                        break;
+                    }
+                }
+            }, { passive: true });
+
+            window.addEventListener('touchmove', (e) => {
+                if (game.mode !== 'playing' || game.lookTouchId === null) return;
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    const t = e.changedTouches[i];
+                    if (t.identifier === game.lookTouchId) {
+                        const dx = t.clientX - game.lastLookTouchX;
+                        const dy = t.clientY - game.lastLookTouchY;
+                        game.lastLookTouchX = t.clientX;
+                        game.lastLookTouchY = t.clientY;
+                        const touchSens = game.player.zoomed ? 0.0028 : 0.0052;
+                        game.player.yaw -= dx * touchSens;
+                        game.player.pitch -= dy * touchSens;
+                        game.player.pitch = Math.max(-1.42, Math.min(1.42, game.player.pitch));
+                        break;
+                    }
+                }
+            }, { passive: true });
+
+            function handleLookTouchEnd(e) {
+                if (game.lookTouchId === null) return;
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    if (e.changedTouches[i].identifier === game.lookTouchId) {
+                        game.lookTouchId = null;
+                        break;
+                    }
+                }
+            }
+            window.addEventListener('touchend', handleLookTouchEnd, { passive: true });
+            window.addEventListener('touchcancel', handleLookTouchEnd, { passive: true });
+
+            document.addEventListener('pointerlockchange', () => {
+                game.pointerLocked = document.pointerLockElement === canvas;
+                updateLookPill();
+            });
+            document.addEventListener('pointerlockerror', () => {
+                game.pointerLocked = false;
+                updateLookPill();
+            });
+
+            canvas.addEventListener('mousedown', (e) => {
+                if (game.mode !== 'playing') return;
+                AudioFX.ensure();
+
+                if (e.button === 2) {
+                    setZoomState(!game.player.zoomed);
+                    return;
+                }
+
+                if (e.button === 0) {
+                    keys.fire = true;
+                    if (!game.pointerLocked) {
+                        game.draggingLook = true;
+                        game.lastMouseX = e.clientX;
+                        game.lastMouseY = e.clientY;
+                        try {
+                            if (canvas.requestPointerLock) {
+                                const p = canvas.requestPointerLock();
+                                if (p && typeof p.catch === 'function') p.catch(() => {});
+                            }
+                        } catch (_) {}
+                    }
+                }
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (game.mode !== 'playing') return;
+                const sens = game.player.zoomed ? 0.0012 : 0.0023;
+                if (game.pointerLocked) {
+                    game.player.yaw -= e.movementX * sens;
+                    game.player.pitch -= e.movementY * sens;
+                    game.player.pitch = Math.max(-1.42, Math.min(1.42, game.player.pitch));
+                } else if (game.draggingLook) {
+                    const dx = e.clientX - game.lastMouseX;
+                    const dy = e.clientY - game.lastMouseY;
+                    game.lastMouseX = e.clientX;
+                    game.lastMouseY = e.clientY;
+                    game.player.yaw -= dx * sens * 1.45;
+                    game.player.pitch -= dy * sens * 1.45;
+                    game.player.pitch = Math.max(-1.42, Math.min(1.42, game.player.pitch));
+                }
+            });
+
+            window.addEventListener('mouseup', (e) => {
+                if (e.button === 0) {
+                    keys.fire = false;
+                    game.draggingLook = false;
+                }
+            });
+
+            canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+            window.addEventListener('wheel', (e) => {
+                if (game.mode !== 'playing') return;
+                const dir = e.deltaY > 0 ? 1 : -1;
+                const next = (game.activeSlot + dir + game.weapons.length) % game.weapons.length;
+                selectWeapon(next);
+            }, { passive: true });
+
+            window.addEventListener('keydown', (e) => {
+                if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+                    e.preventDefault();
+                }
+                if (game.mode !== 'playing') {
+                    if ((e.code === 'Enter' || e.code === 'Space') && !document.getElementById('overlay').classList.contains('hidden')) {
+                        startOrResumeGame(game.mode === 'menu' || game.mode === 'gameover');
+                    }
+                    return;
+                }
+
+                switch (e.code) {
+                    case 'KeyW': case 'ArrowUp': keys.forward = true; break;
+                    case 'KeyS': case 'ArrowDown': keys.backward = true; break;
+                    case 'KeyA': case 'ArrowLeft': keys.left = true; break;
+                    case 'KeyD': case 'ArrowRight': keys.right = true; break;
+                    case 'Space': keys.jump = true; break;
+                    case 'ShiftLeft': case 'ShiftRight': keys.sprint = true; break;
+                    case 'KeyR': startReload(); break;
+                    case 'KeyZ':
+                        setZoomState(!game.player.zoomed);
+                        break;
+                    case 'Digit1': selectWeapon(0); break;
+                    case 'Digit2': selectWeapon(1); break;
+                    case 'Digit3': selectWeapon(2); break;
+                    case 'Digit4': selectWeapon(3); break;
+                    case 'KeyP': pauseGame(); break;
+                }
+            });
+
+            window.addEventListener('keyup', (e) => {
+                switch (e.code) {
+                    case 'KeyW': case 'ArrowUp': keys.forward = false; break;
+                    case 'KeyS': case 'ArrowDown': keys.backward = false; break;
+                    case 'KeyA': case 'ArrowLeft': keys.left = false; break;
+                    case 'KeyD': case 'ArrowRight': keys.right = false; break;
+                    case 'Space': keys.jump = false; break;
+                    case 'ShiftLeft': case 'ShiftRight': keys.sprint = false; break;
+                }
+            });
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        }
+
+        // ---------- 11. MAIN ANIMATION LOOP ----------
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = Math.min(0.05, clock.getDelta());
+            const elapsed = clock.elapsedTime;
+
+            if (game.mode === 'playing') {
+                updatePlayer(dt);
+                updateEnemies(dt, elapsed);
+                updateProjectiles(dt);
+            } else {
+                // Scenic orbiting camera over the sunlit forest when on menu / paused / game over
+                const orbitAngle = elapsed * 0.16;
+                camera.position.set(Math.cos(orbitAngle) * 26, 12, Math.sin(orbitAngle) * 26);
+                camera.lookAt(0, 2.5, 0);
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        // Initialize world
+        setupLightingAndSky();
+        buildForestMap();
+        buildViewmodels();
+        selectWeapon(0);
+        updateScoreHUD();
+        updateLookPill();
+        bindEvents();
+        animate();
+    </script>
+</body>
+</html>
