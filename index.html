@@ -374,14 +374,14 @@
                             <button data-slot="0" type="button" class="weapon-slot touch-btn px-2 py-2 sm:px-2.5 sm:py-1.5 rounded-xl text-center sm:text-left text-[11px] sm:text-xs font-extrabold transition cursor-pointer bg-amber-400 text-stone-950">
                                 <span class="hidden sm:inline opacity-75 mr-1">[1]</span>Scout
                             </button>
-                            <button data-slot="1" type="button" class="weapon-slot touch-btn px-2 py-2 sm:px-2.5 sm:py-1.5 rounded-xl text-center sm:text-left text-[11px] sm:text-xs font-extrabold transition cursor-pointer bg-white/10 text-emerald-100 hover:bg-white/20">
-                                <span class="hidden sm:inline opacity-75 mr-1">[2]</span>Boom
+                            <button data-slot="1" type="button" class="weapon-slot touch-btn px-2 py-2 sm:px-2.5 sm:py-1.5 rounded-xl text-center sm:text-left text-[11px] sm:text-xs font-extrabold transition cursor-not-allowed opacity-55 bg-white/10 text-emerald-100">
+                                <span class="hidden sm:inline opacity-75 mr-1">[2]</span>🔒 W10
                             </button>
-                            <button data-slot="2" type="button" class="weapon-slot touch-btn px-2 py-2 sm:px-2.5 sm:py-1.5 rounded-xl text-center sm:text-left text-[11px] sm:text-xs font-extrabold transition cursor-pointer bg-white/10 text-emerald-100 hover:bg-white/20">
-                                <span class="hidden sm:inline opacity-75 mr-1">[3]</span>Rail
+                            <button data-slot="2" type="button" class="weapon-slot touch-btn px-2 py-2 sm:px-2.5 sm:py-1.5 rounded-xl text-center sm:text-left text-[11px] sm:text-xs font-extrabold transition cursor-not-allowed opacity-55 bg-white/10 text-emerald-100">
+                                <span class="hidden sm:inline opacity-75 mr-1">[3]</span>🔒 W20
                             </button>
-                            <button data-slot="3" type="button" class="weapon-slot touch-btn px-2 py-2 sm:px-2.5 sm:py-1.5 rounded-xl text-center sm:text-left text-[11px] sm:text-xs font-extrabold transition cursor-pointer bg-orange-500/25 border border-orange-400/50 text-amber-200 hover:bg-orange-500/35">
-                                <span class="hidden sm:inline opacity-75 mr-1">[4]</span>BIG BOY
+                            <button data-slot="3" type="button" class="weapon-slot touch-btn px-2 py-2 sm:px-2.5 sm:py-1.5 rounded-xl text-center sm:text-left text-[11px] sm:text-xs font-extrabold transition cursor-not-allowed opacity-55 bg-orange-500/25 border border-orange-400/50 text-amber-200">
+                                <span class="hidden sm:inline opacity-75 mr-1">[4]</span>🔒 W30
                             </button>
                         </div>
 
@@ -459,19 +459,19 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-left text-xs mb-5">
                         <div class="p-2 rounded-xl bg-white/5">
                             <div class="font-extrabold text-sky-300">[1] Scout Blaster</div>
-                            <div class="text-emerald-100/75 text-[11px]">Fast light plasma shots</div>
+                            <div class="text-emerald-100/75 text-[11px]">Starter weapon • Fast light plasma</div>
                         </div>
                         <div class="p-2 rounded-xl bg-white/5">
                             <div class="font-extrabold text-amber-300">[2] Boom Scattergun</div>
-                            <div class="text-emerald-100/75 text-[11px]">7-pellet blast, heavy close punch</div>
+                            <div class="text-emerald-100/75 text-[11px]">Unlocks at Wave 10 • 7-pellet blast</div>
                         </div>
                         <div class="p-2 rounded-xl bg-white/5">
                             <div class="font-extrabold text-lime-300">[3] Rail Marksman</div>
-                            <div class="text-emerald-100/75 text-[11px]">High damage + Zoom (RMB / Z)</div>
+                            <div class="text-emerald-100/75 text-[11px]">Unlocks at Wave 20 • Zoom (RMB / Z)</div>
                         </div>
                         <div class="p-2 rounded-xl bg-orange-500/15 border border-orange-400/40">
                             <div class="font-extrabold text-orange-300">[4] BIG BOY GUN</div>
-                            <div class="text-amber-100/85 text-[11px]">Giant cannon + explosive splash!</div>
+                            <div class="text-amber-100/85 text-[11px]">Unlocks at Wave 30 • Explosive cannon!</div>
                         </div>
                     </div>
 
@@ -560,6 +560,7 @@
             {
                 id: 'scout',
                 key: '1',
+                unlockWave: 1,
                 name: 'Scout Blaster',
                 tag: 'Rapid light plasma carbine',
                 damage: 24,
@@ -578,6 +579,7 @@
             {
                 id: 'boom',
                 key: '2',
+                unlockWave: 10,
                 name: 'Boom Scattergun',
                 tag: '7-pellet close-range breaker',
                 damage: 18,        // per pellet -> up to 126 close up
@@ -596,6 +598,7 @@
             {
                 id: 'rail',
                 key: '3',
+                unlockWave: 20,
                 name: 'Rail Marksman',
                 tag: 'Precision high-velocity lance (Zoom: RMB/Z)',
                 damage: 85,
@@ -614,6 +617,7 @@
             {
                 id: 'bigboy',
                 key: '4',
+                unlockWave: 30,
                 name: 'BIG BOY GUN',
                 tag: 'Oversized twin-core cannon with splash blast!',
                 damage: 140,
@@ -1219,29 +1223,49 @@
                     darkMetal
                 );
                 heavyBarrel.rotation.x = Math.PI / 2;
-                heavyBarrel.position.set(ox, 0.01, -0.52);
+                heavyBarrel.position.set(ox, 0.0, -0.44);
                 g4.add(heavyBarrel);
-
-                const ring = new THREE.Mesh(
-                    new THREE.TorusGeometry(0.064, 0.014, 8, 16),
-                    new THREE.MeshBasicMaterial({ color: 0xfb923c })
-                );
-                ring.position.set(ox, 0.01, -0.72);
-                g4.add(ring);
             });
 
-            const mf4 = makeMuzzleFlash(0xf97316, 2.25);
-            mf4.position.set(-0.04, 0.01, -0.84);
+            const mf4 = makeMuzzleFlash(0xf97316, 1.75);
+            mf4.position.set(-0.04, 0.0, -0.74);
             g4.add(mf4);
-
             g4.visible = false;
             viewmodelGroup.add(g4);
             gunMeshes.push(g4);
             muzzleFlashes.push(mf4);
         }
 
+        function updateWeaponSlotUI() {
+            const labels = ['Scout', 'Boom', 'Rail', 'BIG BOY'];
+            document.querySelectorAll('.weapon-slot').forEach((btn, i) => {
+                const w = game.weapons[i];
+                const unlocked = game.wave >= w.unlockWave;
+                const active = i === game.activeSlot;
+
+                btn.disabled = !unlocked;
+                btn.classList.toggle('bg-amber-400', active && unlocked);
+                btn.classList.toggle('text-stone-950', active && unlocked);
+                btn.classList.toggle('bg-white/10', !active && i < 3);
+                btn.classList.toggle('text-emerald-100', !active && i < 3);
+                btn.classList.toggle('opacity-55', !unlocked);
+                btn.classList.toggle('cursor-not-allowed', !unlocked);
+                btn.classList.toggle('cursor-pointer', unlocked);
+
+                if (unlocked) {
+                    btn.innerHTML = `<span class="hidden sm:inline opacity-75 mr-1">[${w.key}]</span>${labels[i]}`;
+                } else {
+                    btn.innerHTML = `<span class="hidden sm:inline opacity-75 mr-1">[${w.key}]</span>🔒 W${w.unlockWave}`;
+                }
+            });
+        }
+
         function selectWeapon(slotIndex) {
             if (slotIndex < 0 || slotIndex >= game.weapons.length) return;
+            const target = game.weapons[slotIndex];
+            if (game.wave < target.unlockWave) {
+                return;
+            }
             game.activeSlot = slotIndex;
             const w = game.weapons[slotIndex];
             w.reloading = false;
@@ -1251,13 +1275,7 @@
                 m.visible = (i === slotIndex);
             });
 
-            document.querySelectorAll('.weapon-slot').forEach((btn, i) => {
-                const active = i === slotIndex;
-                btn.classList.toggle('bg-amber-400', active);
-                btn.classList.toggle('text-stone-950', active);
-                btn.classList.toggle('bg-white/10', !active && i < 3);
-                btn.classList.toggle('text-emerald-100', !active && i < 3);
-            });
+            updateWeaponSlotUI();
 
             document.getElementById('hud-gun-name').textContent = w.name;
             document.getElementById('hud-gun-tag').textContent = w.tag;
@@ -1361,11 +1379,18 @@
             }
             document.getElementById('hud-wave').textContent = waveNum;
             document.getElementById('hud-bots').textContent = enemies.length;
+            updateWeaponSlotUI();
 
+            const newlyUnlocked = game.weapons.find(w => w.unlockWave === waveNum && waveNum > 1);
             const ann = document.getElementById('wave-announcement');
-            document.getElementById('wave-announcement-title').textContent = `WAVE ${waveNum}`;
+            if (newlyUnlocked) {
+                document.getElementById('wave-announcement-title').textContent = `WAVE ${waveNum} — UNLOCKED ${newlyUnlocked.name}!`;
+                AudioFX.playReload();
+            } else {
+                document.getElementById('wave-announcement-title').textContent = `WAVE ${waveNum}`;
+            }
             ann.style.opacity = '1';
-            setTimeout(() => { ann.style.opacity = '0'; }, 2200);
+            setTimeout(() => { ann.style.opacity = '0'; }, 2400);
         }
 
         function spawnExplosion(pos, colorHex, count = 16, speedScale = 1) {
@@ -2410,9 +2435,14 @@
 
             window.addEventListener('wheel', (e) => {
                 if (game.mode !== 'playing') return;
+                const unlockedSlots = game.weapons
+                    .map((w, i) => (game.wave >= w.unlockWave ? i : -1))
+                    .filter(i => i !== -1);
+                if (unlockedSlots.length <= 1) return;
+                const curPos = unlockedSlots.indexOf(game.activeSlot);
                 const dir = e.deltaY > 0 ? 1 : -1;
-                const next = (game.activeSlot + dir + game.weapons.length) % game.weapons.length;
-                selectWeapon(next);
+                const nextPos = (curPos + dir + unlockedSlots.length) % unlockedSlots.length;
+                selectWeapon(unlockedSlots[nextPos]);
             }, { passive: true });
 
             window.addEventListener('keydown', (e) => {
